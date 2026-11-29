@@ -2,7 +2,7 @@ using KadokaShipBattler.Ammo;
 using KadokaShipBattler.Characters;
 
 /* { 責務: キャラクター弾の飛行、衝突、着地、拡張口の本番モデルをCIで検証します。 } */
-internal static class ProjectileChecks
+internal static partial class ProjectileChecks
 {
     private static int checks;
 
@@ -13,6 +13,10 @@ internal static class ProjectileChecks
         ClashScenarios();
         TrajectoryScenarios();
         EffectScenarios();
+        ReflectScenarios();
+        ReflectLimitScenarios();
+        TransformScenarios();
+        AreaClearScenarios();
         ScopedScenarios();
         InputScenarios();
         Console.WriteLine($"{checks} projectile checks passed.");
