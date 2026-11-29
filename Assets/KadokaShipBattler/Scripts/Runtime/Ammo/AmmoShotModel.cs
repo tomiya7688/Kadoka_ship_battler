@@ -4,7 +4,7 @@ using KadokaShipBattler.Core;
 
 namespace KadokaShipBattler.Ammo
 {
-    /* { 責務: 通常砲弾1発の結末。 } */
+    /* { 責務: 通常砲弾1発の結末。補足: AmmoShotModelの戻り値専用の小さな列挙体のため、同じファイルに置きます。 } */
     public enum AmmoShotOutcome
     {
         Flying,
@@ -77,6 +77,7 @@ namespace KadokaShipBattler.Ammo
             Finish(AmmoShotOutcome.Cancelled);
         }
 
+        /* { 処理: 結末を確定し、追跡できる弾を山札へ返します。引数: outcomeは確定する結末。前提: Settle・Cancelから、結末が未確定のときに1回だけ呼びます。 } */
         private void Finish(AmmoShotOutcome outcome)
         {
             Outcome = outcome;

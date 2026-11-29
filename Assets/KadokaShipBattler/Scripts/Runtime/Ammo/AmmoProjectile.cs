@@ -47,6 +47,7 @@ namespace KadokaShipBattler.Ammo
             foreach (var projectile in Live.ToArray()) projectile.Tick(deltaTime);
         }
 
+        /* { 処理: この砲弾の飛行を進め、衝突を判定し、結末が確定したら登録を外して自身を片付けます。引数: deltaTimeは経過秒数。0以下や非有限値のときは何もしません。 } */
         private void Tick(float deltaTime)
         {
             // timeScale 0 などで経過時間が0や非有限のときは、飛行を進めません。
