@@ -16,6 +16,7 @@ namespace KadokaShipBattler.AI
         private sealed class CrewSelection
         {
             public CrewPolicyAbilities Abilities;
+            public Dictionary<string, AiPolicyProfile> CustomPolicies = new(StringComparer.Ordinal);
             public AiPolicyProfile Policy = AiPolicyCatalog.Find(AiPolicyScope.Individual, AiPolicyId.Automatic);
         }
 
@@ -34,6 +35,47 @@ namespace KadokaShipBattler.AI
             crewSelections.Add(crewId, new CrewSelection { Abilities = abilities });
             return true;
         }
+
+        /* {
+            処理: 船員を能力と、その船員の定義が許可するキャラ固有方針とともに一度だけ登録します。
+            引数: customPoliciesはCustomの個人方針のみ。キーの重複・null要素・Custom以外は拒否します。
+            戻り値: 重複登録・nullの能力・不正な固有方針はfalseで、何も登録しません。
+        } */
+        public bool Register(int crewId, CrewPolicyAbilities abilities, IReadOnlyList<AiPolicyProfile> customPolicies)
+        {
+            if (abilities == null || customPolicies == null || crewSelections.ContainsKey(crewId)) return false;
+            var allowed = new Dictionary<string, AiPolicyProfile>(StringComparer.Ordinal);
+            foreach (var policy in customPolicies)
+            {
+                // 標準方針の再定義や、同じキーの二重登録を許しません。
+                if (policy == null || policy.Id != AiPolicyId.Custom || policy.Scope != AiPolicyScope.Individual ||
+                    !allowed.TryAdd(policy.Key, policy))
+                    return false;
+            }
+            crewSelections.Add(crewId, new CrewSelection { Abilities = abilities, CustomPolicies = allowed });
+            return true;
+        }
+
+        /* { 処理: 船員の定義が許可するキャラ固有方針の選択不可理由を求めます。戻り値: 選択可能なら空文字列です。 } */
+        public string GetCustomUnavailableReason(int crewId, string key)
+        {
+            if (!crewSelections.TryGetValue(crewId, out var selection)) return "Crew not registered";
+            // この船員の定義に無い方針は、能力を満たしていても選べません。
+            if (key == null || !selection.CustomPolicies.TryGetValue(key, out var policy)) return "Policy not allowed for this character";
+            return selection.Abilities.GetUnavailableReason(policy);
+        }
+
+        /* { 処理: キャラ固有方針を設定します。戻り値: 許可外・能力不足は既存設定を保持してfalseです。 } */
+        public bool TrySetCustomPolicy(int crewId, string key)
+        {
+            if (GetCustomUnavailableReason(crewId, key).Length != 0) return false;
+            var selection = crewSelections[crewId];
+            selection.Policy = selection.CustomPolicies[key];
+            return true;
+        }
+
+        /* { 処理: 現在の個人方針の一意キーを返します。標準方針は列挙名、固有方針は定義のキーです。例外: 未登録IDは拒否します。 } */
+        public string GetIndividualPolicyKey(int crewId) => GetSelection(crewId).Policy.Key;
 
         /* { 処理: 共通方針を検証して変更します。戻り値: 未定義の方針はfalseです。 } */
         public bool TrySetTeamPolicy(AiPolicyId policyId)

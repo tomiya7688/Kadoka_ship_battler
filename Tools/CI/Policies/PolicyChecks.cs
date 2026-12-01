@@ -15,6 +15,7 @@ internal static class PolicyChecks
         CheckDecisions();
         CheckEmergencies();
         CheckInvalidDefinitions();
+        CheckCustomPolicies();
         Console.WriteLine($"{checks} policy checks passed.");
     }
 
@@ -127,6 +128,61 @@ internal static class PolicyChecks
     /* { 処理: 全ての現行方針を選べる試験船員の能力を作ります。 } */
     private static CrewPolicyAbilities Abilities() => new(CharacterCapability.Combat | CharacterCapability.CarryAmmo |
         CharacterCapability.OperateCannon, true, 5, 2, true, false);
+
+    /* { 責務: 検証用のAction Provider。行動ごとの補正値を固定で返します。 } */
+    private sealed class FixedProvider : IAiPolicyActionProvider
+    {
+        private readonly float value;
+        public FixedProvider(float value) => this.value = value;
+        public float GetWeight(AiActionType action) => action == AiActionType.OperateCannon ? value : 1;
+    }
+
+    /* { 処理: キャラ固有方針（データ＋Action Provider）の許可範囲、能力制限、補正値を確認します。 } */
+    private static void CheckCustomPolicies()
+    {
+        // 定義が許可する固有方針だけが、その船員で選べます。
+        var sniper = AiPolicyProfile.CreateCustom("sniper", "Sniper", new FixedProvider(4), CharacterCapability.OperateCannon);
+        var brawler = AiPolicyProfile.CreateCustom("brawler", "Brawler", new FixedProvider(2), CharacterCapability.Combat, attack: true);
+        var state = new AiPolicyState();
+        Check(state.Register(1, Abilities(), new[] { sniper, brawler }), "Crew registered with custom policies");
+        Check(state.Register(2, Abilities(), Array.Empty<AiPolicyProfile>()), "Crew without custom policies registered");
+        Check(state.TrySetCustomPolicy(1, "sniper"), "Allowed custom policy selected");
+        Check(state.GetIndividualPolicy(1) == AiPolicyId.Custom && state.GetIndividualPolicyKey(1) == "sniper", "Custom policy is reported by key");
+        Check(!state.TrySetCustomPolicy(2, "sniper"), "Custom policy not in the character definition is rejected");
+        Check(state.GetCustomUnavailableReason(2, "sniper") == "Policy not allowed for this character", "Unavailable reason names missing permission");
+        Check(!state.TrySetCustomPolicy(1, "unknown") && state.GetIndividualPolicyKey(1) == "sniper", "Unknown key keeps the previous selection");
+        Check(!state.TrySetCustomPolicy(99, "sniper"), "Unknown crew rejected for custom policy");
+        Check(!state.TrySetCustomPolicy(1, null!), "Null key rejected");
+
+        // Action Providerの補正が評価に反映され、標準方針へ戻すと元に戻ります。
+        Check(state.GetWeight(1, AiActionType.OperateCannon, 1, false) == 4, "Provider weight feeds the evaluation");
+        Check(state.GetWeight(1, AiActionType.CarryAmmo, 1, false) == 1, "Provider neutral action stays neutral");
+        Check(state.TrySetIndividualPolicy(1, AiPolicyId.Automatic) && state.GetIndividualPolicyKey(1) == "Automatic" && state.GetWeight(1, AiActionType.OperateCannon, 1, false) == 1, "Switching back to a standard policy restores neutral weights");
+        Check(!state.TrySetIndividualPolicy(1, AiPolicyId.Custom), "Custom id cannot be selected through the standard path");
+
+        // 固有方針も能力制限を解除しません。
+        var weak = new CrewPolicyAbilities(CharacterCapability.None, false, 0, 0, false, false);
+        var limited = new AiPolicyState();
+        Check(limited.Register(1, weak, new[] { sniper }), "Weak crew registered with custom policy");
+        Check(!limited.TrySetCustomPolicy(1, "sniper") && limited.GetCustomUnavailableReason(1, "sniper") == "Required ability missing", "Custom policy does not lift ability limits");
+
+        // Providerの不正値は中立の1になり、評価を壊しません。
+        var bad = AiPolicyProfile.CreateCustom("bad", "Bad", new FixedProvider(float.NaN), CharacterCapability.OperateCannon);
+        var outOfRange = AiPolicyProfile.CreateCustom("out", "OutOfRange", new FixedProvider(9), CharacterCapability.OperateCannon);
+        Check(bad.GetWeight(AiActionType.OperateCannon) == 1 && outOfRange.GetWeight(AiActionType.OperateCannon) == 1, "Invalid provider values fall back to neutral");
+
+        // 不正な固有方針は登録できず、何も登録されません。
+        var dup = new AiPolicyState();
+        Check(!dup.Register(1, Abilities(), new[] { sniper, sniper }), "Duplicate custom key rejected");
+        Check(!dup.Register(1, Abilities(), new AiPolicyProfile[] { null! }), "Null custom policy rejected");
+        Check(!dup.Register(1, Abilities(), new[] { AiPolicyCatalog.Find(AiPolicyScope.Individual, AiPolicyId.Guard)! }), "Standard policy cannot be passed as custom");
+        Check(!dup.Register(1, Abilities(), null!), "Null custom list rejected");
+        Check(dup.Register(1, Abilities(), new[] { sniper }), "Failed registrations leave the crew unregistered");
+        Reject(() => AiPolicyProfile.CreateCustom(" ", "X", new FixedProvider(1)), "Blank custom key rejected");
+        Reject(() => AiPolicyProfile.CreateCustom("k", "X", null!), "Null provider rejected");
+        Reject(() => AiPolicyProfile.CreateCustom("k", " ", new FixedProvider(1)), "Blank custom display name rejected");
+        Reject(() => new AiPolicyProfile(AiPolicyId.Custom, AiPolicyScope.Individual, "Direct"), "Custom id cannot be built without a provider");
+    }
 
     /* { 処理: 試験船員を登録した中立方針状態を作ります。 } */
     private static AiPolicyState CreateState()
