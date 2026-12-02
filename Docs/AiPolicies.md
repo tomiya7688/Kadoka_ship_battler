@@ -71,3 +71,15 @@ Carrierは補給と砲台操作を選べますが、警備を選べません。D
 `Tools/CI/Policies/PolicyChecks.csproj`で、本番の定義と状態をコンパイルし、独立した設定、能力条件、不正入力、評価の変化、緊急補正の境界を確認します。PlayModeの`AiPolicyTests`は実際の戦闘シーンを使い、画面ボタンと同じ設定入口からAIの移動・攻撃まで確認します。再読込時の初期化と死亡・終了時の拒否も確認します。
 
 この自動シナリオは、実際のマウスクリックやPキー入力、画面の見た目を検証するものではありません。描画や物理入力の手動確認は、上記の操作方法で行ってください。
+
+## キャラ固有方針（Action Provider、最終確認日 2026-12-01）
+
+標準方針（`AiPolicyId` の列挙値）に加えて、キャラクターごとに固有の個人方針を追加できます。
+
+- **定義**: `AiPolicyProfile.CreateCustom(key, displayName, provider, capabilities, attack, mobility)` で作ります。`key` はキャラ内で一意の文字列、`provider` は `IAiPolicyActionProvider` を実装した行動別補正の提供元です。識別子 `AiPolicyId.Custom` を持ち、個人方針としてだけ使えます。
+- **許可**: 船員は `AiPolicyState.Register(crewId, abilities, customPolicies)` で、そのキャラの定義が許可する固有方針の一覧とともに登録します。一覧にないキーは、能力を満たしていても `TrySetCustomPolicy` が拒否します（理由は `Policy not allowed for this character`）。
+- **能力制限**: 固有方針も標準方針と同じ `CrewPolicyAbilities` の判定を受けます。必要能力・攻撃・特殊移動の条件を満たさない船員は選べず、方針は能力制限を解除しません。
+- **補正値**: 評価時は Provider が行動ごとに 0〜4 の有限値を返します。範囲外や非有限値は中立の 1 として扱い、評価を壊しません。チーム方針との合成と緊急時の補正は標準方針と同じです。
+- **既存の入口**: `TrySetIndividualPolicy(crewId, AiPolicyId.Custom)` は常に拒否されます。固有方針は `TrySetCustomPolicy` と `GetIndividualPolicyKey` を使います。
+
+未実装: Unity 側の接続（`CrewPolicyDirector` / `AiPolicyPanel` が固有方針の一覧を表示・選択する部分、`CharacterDefinition` から許可一覧を読む部分）。PlayMode で確認できる環境が整ってから実装します。検証は `Tools/CI/Policies` の dotnet チェック（78 件）です。
