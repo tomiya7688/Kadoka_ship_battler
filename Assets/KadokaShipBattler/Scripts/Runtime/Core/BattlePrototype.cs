@@ -183,7 +183,7 @@ namespace KadokaShipBattler.Core
             if (IsFinished && !respawnClosed)
             {
                 respawnClosed = true;
-                foreach (var controller in playerCrew) if (controller != null) controller.GetComponent<CrewMember>().DisableRespawn();
+                foreach (var controller in playerCrew) if (controller != null) controller.GetComponent<CrewMember>()?.DisableRespawn();
                 foreach (var member in enemyMembers) if (member != null) member.DisableRespawn();
             }
         }

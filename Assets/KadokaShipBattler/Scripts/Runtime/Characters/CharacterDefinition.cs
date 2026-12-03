@@ -1,3 +1,4 @@
+using KadokaShipBattler.AI;
 using UnityEngine;
 
 namespace KadokaShipBattler.Characters
@@ -24,6 +25,10 @@ namespace KadokaShipBattler.Characters
         [SerializeField] private bool canPhase;
         // 戦闘不能から自船へ復帰するまでの秒数。データから変更できます。
         [Min(0f)] [SerializeField] private float respawnSeconds = 10f;
+        // 選べる標準の個人方針。空なら能力条件だけで決まります。自由行動は常に選べます。
+        [SerializeField] private AiPolicyId[] allowedPolicyIds = new AiPolicyId[0];
+        // このキャラだけが選べる固有方針。
+        [SerializeField] private CharacterCustomPolicy[] customPolicies = new CharacterCustomPolicy[0];
 
         public string CharacterId => characterId;
         public string DisplayName => displayName;
@@ -41,6 +46,15 @@ namespace KadokaShipBattler.Characters
         public bool CanFly => canFly;
         public bool CanPhase => canPhase;
         public float RespawnSeconds => respawnSeconds;
+        public System.Collections.Generic.IReadOnlyList<AiPolicyId> AllowedPolicyIds => allowedPolicyIds ?? new AiPolicyId[0];
+        public System.Collections.Generic.IReadOnlyList<CharacterCustomPolicy> CustomPolicies => customPolicies ?? new CharacterCustomPolicy[0];
+
+        /* { 処理: 許可する標準方針と固有方針を設定します。引数: allowedは許可する標準方針（空は制限なし）、customsは固有方針。 } */
+        public void SetPolicyData(AiPolicyId[] allowed, CharacterCustomPolicy[] customs)
+        {
+            allowedPolicyIds = allowed ?? new AiPolicyId[0];
+            customPolicies = customs ?? new CharacterCustomPolicy[0];
+        }
 
         public void Initialize(string id, string name, CharacterCapability allowedCapabilities, float speed, float combat,
             float capacity = 5f, int maxCount = 1)

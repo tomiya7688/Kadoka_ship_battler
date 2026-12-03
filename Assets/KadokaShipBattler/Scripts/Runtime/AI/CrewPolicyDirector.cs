@@ -26,10 +26,39 @@ namespace KadokaShipBattler.AI
             if (actor == null || Arena == null || actor.Arena != Arena || actor.TeamSide != TeamSide.Player) return false;
             var definition = actor.GetComponent<CrewMember>().Definition;
             if (definition == null) return false;
-            var abilities = new CrewPolicyAbilities(definition.Capabilities,
+            return state.Register(actor.GetInstanceID(), BuildAbilities(definition), BuildCustomPolicies(definition));
+        }
+
+        /* { 処理: キャラ定義から、能力と許可された標準方針を作ります。戻り値: 個人方針の選択可否に使う能力。 } */
+        public static CrewPolicyAbilities BuildAbilities(CharacterDefinition definition) =>
+            new CrewPolicyAbilities(definition.Capabilities,
                 definition.AttackMode != NormalAttackMode.None && definition.AttackDamage > 0,
-                definition.CarryCapacity, definition.MaxCarryCount, definition.CanFly, definition.CanPhase);
-            return state.Register(actor.GetInstanceID(), abilities);
+                definition.CarryCapacity, definition.MaxCarryCount, definition.CanFly, definition.CanPhase,
+                new System.Collections.Generic.List<AiPolicyId>(definition.AllowedPolicyIds));
+
+        /* { 処理: キャラ定義の固有方針を、純粋な方針の一覧へ変換します。戻り値: 固有方針（なければ空）。 } */
+        public static System.Collections.Generic.IReadOnlyList<AiPolicyProfile> BuildCustomPolicies(CharacterDefinition definition)
+        {
+            var profiles = new System.Collections.Generic.List<AiPolicyProfile>();
+            foreach (var custom in definition.CustomPolicies)
+                if (custom != null) profiles.Add(custom.ToProfile());
+            return profiles;
+        }
+
+        /* { 処理: 固有方針を設定します。戻り値: 定義に無い方針、能力不足、戦闘終了はfalseです。 } */
+        public bool TrySetCustomPolicy(PlayerCrewController actor, string key)
+        {
+            if (!string.IsNullOrEmpty(GetCustomUnavailableReason(actor, key))) return false;
+            return state.TrySetCustomPolicy(actor.GetInstanceID(), key);
+        }
+
+        /* { 処理: 固有方針の拒否理由を返します。戻り値: 選択可能なら空文字列です。 } */
+        public string GetCustomUnavailableReason(PlayerCrewController actor, string key)
+        {
+            if (Arena == null || Arena.IsFinished) return "Battle finished";
+            if (actor == null || actor.Arena != Arena || actor.TeamSide != TeamSide.Player) return "Player crew only";
+            if (!actor.IsAvailable) return "Crew unavailable";
+            return state.GetCustomUnavailableReason(actor.GetInstanceID(), key);
         }
 
         /* { 処理: 戦闘中の共通方針を変更します。戻り値: 戦闘終了や不正な指定はfalseです。 } */

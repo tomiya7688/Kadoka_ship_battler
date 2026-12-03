@@ -21,7 +21,7 @@ namespace KadokaShipBattler.Characters
         public bool IsAlive => definition != null && Health.IsAlive;
         public CrewLifecycleState LifecycleState => lifecycle != null ? lifecycle.State : CrewLifecycleState.Active;
         public float RespawnRemainingSeconds => lifecycle != null ? lifecycle.RemainingSeconds : 0f;
-        private CrewLifecycleModel Lifecycle => lifecycle ??= new CrewLifecycleModel(definition != null ? definition.RespawnSeconds : 10f, OnDowned, OnRespawned);
+        private CrewLifecycleModel Lifecycle => lifecycle ??= new CrewLifecycleModel(SafeRespawnSeconds(), OnDowned, OnRespawned);
         private CrewHealthState Health => health ??= new CrewHealthState(definition != null ? definition.MaxHp : 100f);
         private void Awake() => GetComponent<BoxCollider2D>().isTrigger = true;
 
@@ -34,6 +34,13 @@ namespace KadokaShipBattler.Characters
             spawnPosition = transform.position;
             var renderer = GetComponent<SpriteRenderer>();
             if (renderer != null) baseColor = renderer.color;
+        }
+
+        /* { 処理: 復帰時間を求めます。データが非有限・負の場合は既定の10秒にし、倒れた時に例外で止まらないようにします。 } */
+        private float SafeRespawnSeconds()
+        {
+            var seconds = definition != null ? definition.RespawnSeconds : 10f;
+            return float.IsFinite(seconds) && seconds >= 0f ? seconds : 10f;
         }
 
         /* { 処理: 戦闘不能中は復帰待ちの時間を進めます。 } */
