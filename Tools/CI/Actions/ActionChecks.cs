@@ -90,6 +90,16 @@ internal static class ActionChecks
         Check(Run(AmmoActionRequest.Fire(friendly.Crew, friendly.Cannon, friendly.Own, ally)).Failure == AmmoActionFailure.InvalidTarget, "Friendly fire is rejected");
         Check(friendly.Cannon.LoadedAmmo != null, "Rejected fire keeps the loaded ammo");
 
+        // 破壊済みの船からは発射できず、装填した弾は保持されます。
+        var wrecked = new Scene();
+        Run(AmmoActionRequest.Pickup(wrecked.Crew, new TestAmmo()));
+        Run(AmmoActionRequest.Load(wrecked.Crew, wrecked.Cannon, wrecked.Own));
+        wrecked.Own.ApplyHullDamage(100f);
+        wrecked.Own.TryDamageCore(50f);
+        Check(wrecked.Own.IsDestroyed, "Setup: own ship destroyed");
+        Check(Run(AmmoActionRequest.Fire(wrecked.Crew, wrecked.Cannon, wrecked.Own, wrecked.Enemy)).Failure == AmmoActionFailure.InvalidTarget, "Firing from a destroyed ship is rejected");
+        Check(wrecked.Cannon.LoadedAmmo != null, "Rejected fire from a destroyed ship keeps the ammo");
+
         var down = new Scene();
         var held = new TestAmmo();
         Run(AmmoActionRequest.Pickup(down.Crew, held));
