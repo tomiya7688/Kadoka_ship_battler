@@ -56,6 +56,24 @@ namespace KadokaShipBattler.Tests
             Assert.AreEqual(spawn.y, crew.transform.position.y, 0.001f);
         }
 
+        /* { 処理: 敵船へ乗り込んだ船員が倒されても、同じ復帰処理で自船に戻り、乗り込み状態が解除されることを確認します。 } */
+        [UnityTest]
+        public IEnumerator BoardedCrewDefeatedRespawnsOnOwnShipAndClearsBoarding()
+        {
+            var crew = arena.PlayerCrew[0].GetComponent<CrewMember>();
+            var controller = crew.GetComponent<PlayerCrewController>();
+            var spawn = crew.transform.position;
+            SetRespawnSeconds(crew, 0.2f);
+            controller.HasBoarded = true;
+            crew.transform.position = spawn + new Vector3(8f, 0f, 0f);
+            Assert.IsTrue(crew.ApplyDamage(crew.Definition.MaxHp));
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsTrue(crew.IsAlive);
+            Assert.IsFalse(controller.HasBoarded, "Boarding state is cleared on respawn");
+            Assert.AreEqual(spawn.x, crew.transform.position.x, 0.001f);
+            Assert.AreEqual(spawn.y, crew.transform.position.y, 0.001f);
+        }
+
         [UnityTest]
         public IEnumerator DownedCrewDoesNotRespawnAfterTheCoreIsDestroyed()
         {
