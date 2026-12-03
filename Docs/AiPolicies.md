@@ -83,3 +83,11 @@ Carrierは補給と砲台操作を選べますが、警備を選べません。D
 - **既存の入口**: `TrySetIndividualPolicy(crewId, AiPolicyId.Custom)` は常に拒否されます。固有方針は `TrySetCustomPolicy` と `GetIndividualPolicyKey` を使います。
 
 未実装: Unity 側の接続（`CrewPolicyDirector` / `AiPolicyPanel` が固有方針の一覧を表示・選択する部分、`CharacterDefinition` から許可一覧を読む部分）。PlayMode で確認できる環境が整ってから実装します。検証は `Tools/CI/Policies` の dotnet チェック（78 件）です。
+
+## キャラクター定義との接続（Unity側）
+
+- `CharacterDefinition.allowedPolicyIds` は、そのキャラが選べる標準の個人方針です。空なら能力条件だけで決まります。能力を満たしていても、一覧にない標準方針は「Policy not allowed for this character」で拒否します。自由行動（Automatic）は常に選べ、許可しても能力の制限は解除されません。
+- `CharacterDefinition.customPolicies`（`CharacterCustomPolicy`）は、そのキャラだけが選べる固有方針です。キー・表示名・必要能力・`ActionWeightProviderAsset`（行動別の補正値をデータで持つProvider）を指定します。AIのコードにキャラ名の分岐は置きません。
+- `CrewPolicyDirector.Register` が両方を方針の状態へ渡し、`TrySetCustomPolicy` で固有方針を設定します。変換は `BuildAbilities` と `BuildCustomPolicies` で、シーンなしで検証できます。
+- 検証: `Tools/CI/Policies`（87件）と PlayMode の `CharacterPolicyDataTests`。
+- 未完了: 方針パネル（`AiPolicyPanel`）での固有方針の表示と選択。
