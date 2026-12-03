@@ -37,8 +37,11 @@ namespace KadokaShipBattler.Ships
 
         public bool TryLoadFrom(CrewAmmoInventory inventory)
         {
-            return inventory != null && OwnerShip != null && loadedCharacter == null &&
-                state.TryLoadFrom(inventory.State, OwnerShip.BattleState, inventory.TeamSide);
+            if (inventory == null || OwnerShip == null || loadedCharacter != null) return false;
+            // 装填の判定は、人間操作もAIも共通の行動要求の入口で行います。
+            var crew = inventory.GetComponent<CrewMember>();
+            var actor = new AmmoActor(inventory.TeamSide, crew != null && crew.Can(CharacterCapability.CarryAmmo), inventory.State, crew == null || crew.IsAlive);
+            return AmmoActionProcessor.Execute(AmmoActionRequest.Load(actor, state, OwnerShip.BattleState)).Succeeded;
         }
 
         /* { 処理: 同じ陣営の生存した船員を、空の砲台へ弾として装填します。戻り値: 装填できたらtrueです。 } */

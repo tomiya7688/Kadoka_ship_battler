@@ -89,8 +89,9 @@ namespace KadokaShipBattler.Core
         public bool CanCarry { get; }
         public AmmoCarryState Inventory { get; }
 
-        public AmmoActor(TeamSide side, bool canCarry, AmmoCarryState inventory)
+        public AmmoActor(TeamSide side, bool canCarry, AmmoCarryState inventory, bool isAlive = true)
         {
+            IsAlive = isAlive;
             Side = side;
             CanCarry = canCarry;
             Inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
