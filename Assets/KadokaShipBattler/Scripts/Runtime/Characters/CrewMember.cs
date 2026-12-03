@@ -62,6 +62,13 @@ namespace KadokaShipBattler.Characters
             transform.position = spawnPosition;
             var renderer = GetComponent<SpriteRenderer>();
             if (renderer != null) renderer.color = baseColor;
+            // 飛行中や侵入先で倒れた場合も、自船で操作・AIの対象へ戻します。
+            var controller = GetComponent<PlayerCrewController>();
+            if (controller != null)
+            {
+                controller.enabled = true;
+                controller.HasBoarded = false;
+            }
         }
 
         public bool Can(CharacterCapability capability)
