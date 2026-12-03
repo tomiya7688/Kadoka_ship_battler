@@ -22,6 +22,8 @@ namespace KadokaShipBattler.Characters
         [Min(1)] [SerializeField] private int projectileHardness = 1;
         [SerializeField] private bool canFly;
         [SerializeField] private bool canPhase;
+        // 戦闘不能から自船へ復帰するまでの秒数。データから変更できます。
+        [Min(0f)] [SerializeField] private float respawnSeconds = 10f;
 
         public string CharacterId => characterId;
         public string DisplayName => displayName;
@@ -38,6 +40,7 @@ namespace KadokaShipBattler.Characters
         public int ProjectileHardness => projectileHardness;
         public bool CanFly => canFly;
         public bool CanPhase => canPhase;
+        public float RespawnSeconds => respawnSeconds;
 
         public void Initialize(string id, string name, CharacterCapability allowedCapabilities, float speed, float combat,
             float capacity = 5f, int maxCount = 1)

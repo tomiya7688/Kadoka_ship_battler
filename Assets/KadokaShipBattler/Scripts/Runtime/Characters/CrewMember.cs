@@ -10,11 +10,18 @@ namespace KadokaShipBattler.Characters
         [SerializeField] private CharacterDefinition definition;
         [SerializeField] private TeamSide teamSide;
         private CrewHealthState health;
+        private CrewLifecycleModel lifecycle;
+        // 復帰先は生成された自船の位置です。
+        private Vector3 spawnPosition;
+        private Color baseColor = Color.white;
 
         public CharacterDefinition Definition => definition;
         public TeamSide TeamSide => teamSide;
         public float CurrentHp => Health.CurrentHp;
         public bool IsAlive => definition != null && Health.IsAlive;
+        public CrewLifecycleState LifecycleState => lifecycle != null ? lifecycle.State : CrewLifecycleState.Active;
+        public float RespawnRemainingSeconds => lifecycle != null ? lifecycle.RemainingSeconds : 0f;
+        private CrewLifecycleModel Lifecycle => lifecycle ??= new CrewLifecycleModel(definition != null ? definition.RespawnSeconds : 10f, OnDowned, OnRespawned);
         private CrewHealthState Health => health ??= new CrewHealthState(definition != null ? definition.MaxHp : 100f);
         private void Awake() => GetComponent<BoxCollider2D>().isTrigger = true;
 
@@ -23,6 +30,38 @@ namespace KadokaShipBattler.Characters
             definition = character;
             teamSide = side;
             health = new CrewHealthState(character != null ? character.MaxHp : 100f);
+            lifecycle = null;
+            spawnPosition = transform.position;
+            var renderer = GetComponent<SpriteRenderer>();
+            if (renderer != null) baseColor = renderer.color;
+        }
+
+        /* { 処理: 戦闘不能中は復帰待ちの時間を進めます。 } */
+        private void Update()
+        {
+            if (lifecycle == null || lifecycle.State == CrewLifecycleState.Active || Time.deltaTime <= 0f) return;
+            lifecycle.Tick(Time.deltaTime);
+        }
+
+        /* { 処理: コアが破壊された後は復帰しないようにします。 } */
+        public void DisableRespawn() => Lifecycle.DisableRespawn();
+
+        /* { 処理: 倒れた時の後始末です。所持弾の返却、視界の消去、見た目を暗くします。予約とAIの対象外はIsAliveで自然に外れます。 } */
+        private void OnDowned()
+        {
+            GetComponent<CrewAmmoInventory>()?.ReleaseAll();
+            GetComponent<VisionSensor>()?.Clear();
+            var renderer = GetComponent<SpriteRenderer>();
+            if (renderer != null) renderer.color = baseColor * 0.35f;
+        }
+
+        /* { 処理: 復帰時にHPを満タンにして自船の生成位置へ戻します。 } */
+        private void OnRespawned()
+        {
+            Health.Restore();
+            transform.position = spawnPosition;
+            var renderer = GetComponent<SpriteRenderer>();
+            if (renderer != null) renderer.color = baseColor;
         }
 
         public bool Can(CharacterCapability capability)
@@ -33,13 +72,7 @@ namespace KadokaShipBattler.Characters
         public bool ApplyDamage(float damage)
         {
             if (!IsAlive || !Health.ApplyDamage(damage)) return false;
-            if (!IsAlive)
-            {
-                GetComponent<CrewAmmoInventory>()?.ReleaseAll();
-                GetComponent<VisionSensor>()?.Clear();
-                var renderer = GetComponent<SpriteRenderer>();
-                if (renderer != null) renderer.color *= 0.35f;
-            }
+            if (!IsAlive) Lifecycle.Down();
             return true;
         }
         public bool TryAttack(CrewMember target)

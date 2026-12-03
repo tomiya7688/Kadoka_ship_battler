@@ -1,0 +1,74 @@
+using System.Collections;
+using System.Reflection;
+using KadokaShipBattler.Characters;
+using KadokaShipBattler.Core;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace KadokaShipBattler.Tests
+{
+    /* { 責務: 船員の戦闘不能と復帰が、実際のシーンで共通の状態機械として動くことを検証します。 } */
+    public sealed class CrewLifecycleIntegrationTests
+    {
+        private BattlePrototype arena;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            arena = Object.FindFirstObjectByType<BattlePrototype>();
+            arena.EnemyActionsEnabled = false;
+            arena.AllyActionsEnabled = false;
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            if (arena != null) Object.Destroy(arena.gameObject);
+            yield return null;
+        }
+
+        /* { 処理: 復帰時間をデータ（定義の項目）から短くします。最初の戦闘不能より前に呼びます。 } */
+        private static void SetRespawnSeconds(CrewMember crew, float seconds)
+        {
+            var field = typeof(CharacterDefinition).GetField("respawnSeconds", BindingFlags.Instance | BindingFlags.NonPublic);
+            field.SetValue(crew.Definition, seconds);
+        }
+
+        [UnityTest]
+        public IEnumerator DownedCrewRespawnsAtSpawnWithFullHp()
+        {
+            var crew = arena.PlayerCrew[0].GetComponent<CrewMember>();
+            var spawn = crew.transform.position;
+            SetRespawnSeconds(crew, 0.2f);
+            crew.transform.position = spawn + new Vector3(3f, 1f, 0f);
+            Assert.IsTrue(crew.ApplyDamage(crew.Definition.MaxHp));
+            Assert.IsFalse(crew.IsAlive);
+            Assert.AreNotEqual(CrewLifecycleState.Active, crew.LifecycleState);
+            Assert.IsFalse(arena.PlayerCrew[0].IsAvailable, "Downed crew is not available to AI, switching or reservations");
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsTrue(crew.IsAlive);
+            Assert.AreEqual(CrewLifecycleState.Active, crew.LifecycleState);
+            Assert.AreEqual(crew.Definition.MaxHp, crew.CurrentHp, 0.001f);
+            Assert.AreEqual(spawn.x, crew.transform.position.x, 0.001f);
+            Assert.AreEqual(spawn.y, crew.transform.position.y, 0.001f);
+        }
+
+        [UnityTest]
+        public IEnumerator DownedCrewDoesNotRespawnAfterTheCoreIsDestroyed()
+        {
+            var crew = arena.PlayerCrew[0].GetComponent<CrewMember>();
+            SetRespawnSeconds(crew, 0.2f);
+            var ship = arena.PlayerShip.BattleState;
+            ship.ApplyHullDamage(ship.MaxHull);
+            ship.TryDamageCore(ship.MaxCore);
+            yield return null;
+            Assert.IsTrue(arena.IsFinished);
+            crew.ApplyDamage(crew.Definition.MaxHp);
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsFalse(crew.IsAlive, "No respawn once the core is destroyed");
+        }
+    }
+}

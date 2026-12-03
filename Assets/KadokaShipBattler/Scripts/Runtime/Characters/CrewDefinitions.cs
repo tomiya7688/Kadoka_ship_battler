@@ -104,6 +104,8 @@ namespace KadokaShipBattler.Characters
             if (maxHp <= 0 || float.IsNaN(maxHp) || float.IsInfinity(maxHp)) throw new ArgumentOutOfRangeException(nameof(maxHp));
             MaxHp = CurrentHp = maxHp;
         }
+        /* { 処理: 復帰時にHPを満タンへ戻します。 } */
+        public void Restore() => CurrentHp = MaxHp;
         public bool ApplyDamage(float damage)
         {
             if (!IsAlive || damage <= 0 || float.IsNaN(damage) || float.IsInfinity(damage)) return false;
