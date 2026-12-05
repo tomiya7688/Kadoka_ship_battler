@@ -21,7 +21,7 @@ namespace KadokaShipBattler.AI
         /* { 処理: 同じGameObject上の戦闘を取得します。前提: BattlePrototypeの生成完了後に船員が登録します。 } */
         private void Awake() => Arena = GetComponent<BattlePrototype>();
 
-        /* { 処理: プレイヤー船員の実際の能力を登録します。戻り値: 所属違い、未初期化、重複はfalseです。 } */
+        /* { "責務": "プレイヤー船員の能力と固有方針を登録します。", "処理": "方針状態へ登録し、成功したら採用した固有方針を保持します。", "引数": ["actor: 同じ戦闘のプレイヤー船員"], "戻り値": ["登録できたらtrue。所属違い、未初期化、重複はfalse"] } */
         public bool Register(PlayerCrewController actor)
         {
             // 他の戦闘や敵側の設定を混入させません。

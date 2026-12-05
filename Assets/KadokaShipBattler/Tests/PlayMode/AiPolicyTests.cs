@@ -86,6 +86,8 @@ namespace KadokaShipBattler.Tests
             Assert.That(definition.RespawnSeconds, Is.EqualTo(10f));
             Assert.That(Panel.TrySelectCrew(1), Is.True);
             Assert.That(Panel.TrySelectCustomPolicy("ace-gunner"), Is.True);
+            // 画面の選択印は、この種別とキーの両方で判定します。
+            Assert.That(Director.GetIndividualPolicy(gunner), Is.EqualTo(AiPolicyId.Custom));
             Assert.That(Director.GetWeight(gunner, AiActionType.OperateCannon, 1f, false), Is.EqualTo(4f).Within(0.001f));
         }
 

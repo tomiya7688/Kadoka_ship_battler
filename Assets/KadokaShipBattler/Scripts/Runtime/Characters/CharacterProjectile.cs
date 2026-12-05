@@ -20,7 +20,7 @@ namespace KadokaShipBattler.Characters
 
         public CharacterProjectileModel Model => model;
 
-        /* { 処理: 船員を発射します。前提: 呼び出し側が砲台の位置と敵船を渡します。戻り値: 発射できたらtrueです。 } */
+        /* { "責務": "船員を弾として発射します。", "処理": "操作を止めて飛行を始め、飛行中に倒れた通知を購読します。", "引数": ["passenger: 生存中の船員", "from: 砲台の位置", "target: 敵船", "behaviour: 弾の追加挙動（省略可）", "trajectoryKind: 弾道の種類"], "戻り値": ["飛行中の弾。船員か敵船が使えなければnull"] } */
         public static CharacterProjectile Launch(CrewMember passenger, Vector2 from, ShipController target, IProjectileBehaviour behaviour = null,
             ProjectileTrajectoryKind trajectoryKind = ProjectileTrajectoryKind.Direct)
         {
