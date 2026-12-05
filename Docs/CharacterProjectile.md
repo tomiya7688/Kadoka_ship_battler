@@ -52,7 +52,7 @@ remainingHardness <= 0 -> Destroyed
 
 - Direct: 発射位置から目標への直線です。
 - Arc: 直線に、頂点の高さが距離の35%の放物線を足した山なりの曲線です。
-- 砲台ごとに `CannonController.TrajectoryKind` で選びます。
+- 砲台ごとに `CannonController.TrajectoryKind` で選びます。試作の戦闘（`BattlePrototype`）では、自船の砲台がDirect、敵船の砲台がArcです。
 - 高度による衝突の有無は使いません。2D上で当たり判定が実際に重なった時刻にだけ衝突します。軌道が交差しても通過時刻が違えば衝突しません（`Tools/CI/Projectiles` で検証）。
 
 通常砲弾（AmmoProjectile）も同じ弾道を使います。

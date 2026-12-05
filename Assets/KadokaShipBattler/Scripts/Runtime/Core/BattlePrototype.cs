@@ -85,6 +85,9 @@ namespace KadokaShipBattler.Core
             EnemyCore = CreateCore(EnemyShip, new Vector2(6, 1.5f));
             PlayerCannon = CreateCannon(PlayerShip, EnemyShip, new Vector2(-2, 0));
             EnemyCannon = CreateCannon(EnemyShip, PlayerShip, new Vector2(2, 0));
+            // 自船の砲台は直射、敵船の砲台は山なりにして、2種類の弾道を戦闘に出します。
+            PlayerCannon.TrajectoryKind = ProjectileTrajectoryKind.Direct;
+            EnemyCannon.TrajectoryKind = ProjectileTrajectoryKind.Arc;
             Controls = gameObject.AddComponent<CrewControlDirector>();
             var playerPositions = new[] { new Vector2(-5, 0), new Vector2(-4.5f, 1), new Vector2(-6, 0.5f), new Vector2(-3.5f, 1.7f), new Vector2(-6, -0.5f) };
             var enemyPositions = new[] { new Vector2(2, 0), new Vector2(5, -1.5f), new Vector2(4.6f, 1), new Vector2(3, -1.7f), new Vector2(6, -1.4f) };

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using KadokaShipBattler.Ammo;
 using KadokaShipBattler.Characters;
@@ -5,6 +6,8 @@ using KadokaShipBattler.Core;
 using KadokaShipBattler.Ships;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
 
 namespace KadokaShipBattler.Tests
 {
@@ -45,6 +48,18 @@ namespace KadokaShipBattler.Tests
             cannon.TrajectoryKind = kind;
             Assert.That(cannon.TryLoadFrom(inventory), Is.True);
             return cannon;
+        }
+
+        /* { 処理: 戦闘の砲台が直射と山なりの別々の弾道を持つことを確認します。引数: [] 戻り値: "テストの進行" } */
+        [UnityTest]
+        public IEnumerator ArenaCannonsUseDifferentTrajectories()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            var arena = Object.FindFirstObjectByType<BattlePrototype>();
+            Assert.That(arena, Is.Not.Null, "BattlePrototype scene must contain the arena");
+            objects.Add(arena.gameObject);
+            Assert.That(arena.PlayerCannon.TrajectoryKind, Is.EqualTo(ProjectileTrajectoryKind.Direct));
+            Assert.That(arena.EnemyCannon.TrajectoryKind, Is.EqualTo(ProjectileTrajectoryKind.Arc));
         }
 
         [Test]
