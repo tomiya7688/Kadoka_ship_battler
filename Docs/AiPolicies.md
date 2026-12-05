@@ -87,5 +87,7 @@ Carrierは補給と砲台操作を選べますが、警備を選べません。D
 - `CharacterDefinition.allowedPolicyIds` は、そのキャラが選べる標準の個人方針です。空なら能力条件だけで決まります。能力を満たしていても、一覧にない標準方針は「Policy not allowed for this character」で拒否します。自由行動（Automatic）は常に選べ、許可しても能力の制限は解除されません。
 - `CharacterDefinition.customPolicies`（`CharacterCustomPolicy`）は、そのキャラだけが選べる固有方針です。キー・表示名・必要能力・`ActionWeightProviderAsset`（行動別の補正値をデータで持つProvider）を指定します。AIのコードにキャラ名の分岐は置きません。
 - `CrewPolicyDirector.Register` が両方を方針の状態へ渡し、`TrySetCustomPolicy` で固有方針を設定します。変換は `BuildAbilities` と `BuildCustomPolicies` で、シーンなしで検証できます。キーや表示名が空の定義、Provider未設定の定義、重複キーの定義は、警告ログを出して除きます。残りの方針と船員の登録は続けます。
+- 実戦の定義は、戦闘データ（`Data/PrototypeCrew.json`）から作ります。`respawnSeconds`（省略時は10秒）、`allowedPolicies`（方針名の一覧。省略時は制限なし）、`customPolicies`（キー・表示名・必要能力・行動別補正）を指定します。補正値のアセットは読込時に作ります。データが不正な場合、読込は例外で失敗します。
+- 試作データでは、砲手に固有方針「Ace gunner」を1つ設定しています。標準方針の許可一覧は、試作の挙動を変えないため設定していません。
 - 方針パネル（`AiPolicyPanel`）は、選択中の船員の固有方針を標準方針の下に表示します。選択中の方針は `*` を付け、選べない方針は理由を表示します。方針の一覧はスクロールできます。
 - 検証: `Tools/CI/Policies`（87件）と PlayMode の `CharacterPolicyDataTests`・`AiPolicyTests`。画面の見た目と実際のマウス操作は自動検証の対象外です。表示は[撮影による確認](verification/2026-12-05-ai-policy-panel.md)があります。

@@ -44,7 +44,7 @@ namespace KadokaShipBattler.Ships
             return AmmoActionProcessor.Execute(AmmoActionRequest.Load(actor, state, OwnerShip.BattleState)).Succeeded;
         }
 
-        /* { 処理: 同じ陣営の生存した船員を、空の砲台へ弾として装填します。戻り値: 装填できたらtrueです。 } */
+        /* { "責務": "船員を弾として装填します。", "処理": "同じ陣営の生存した船員を空の砲台へ入れ、操作を止めて戦闘不能の通知を受けます。", "引数": ["passenger: 装填する船員"], "戻り値": ["装填できたらtrue"] } */
         public bool TryLoadCharacter(CrewMember passenger)
         {
             if (passenger == null || OwnerShip == null || IsLoaded || !passenger.IsAlive || passenger.TeamSide != OwnerShip.TeamSide)
@@ -61,7 +61,7 @@ namespace KadokaShipBattler.Ships
             return true;
         }
 
-        /* { 処理: 装填したキャラクターを敵船へ発射します。戻り値: 発射できたらtrueです。 } */
+        /* { "責務": "装填した船員を敵船へ発射します。", "処理": "敵船が指定された場合だけ砲台から外し、飛翔体にします。", "引数": ["target: 発射先の船"], "戻り値": ["発射できたらtrue"] } */
         private bool FireCharacterAt(ShipController target)
         {
             // 目標がない、または味方の船なら砲台に留めたままにします。

@@ -19,7 +19,7 @@ namespace KadokaShipBattler.AI
         public bool requiresMobility;
         public ActionWeightProviderAsset provider;
 
-        /* { 処理: 純粋な方針の定義へ変換します。戻り値: 固有方針。例外: キー・表示名・providerが不正なら拒否します。 } */
+        /* { "責務": "固有方針の定義を純粋な方針へ変換します。", "処理": "定義の値と補正の提供元を渡します。", "引数": [], "戻り値": ["固有方針"], "エラー": ["キー・表示名・providerが不正ならArgumentException"] } */
         public AiPolicyProfile ToProfile() =>
             // Unity上で未設定・破棄済みのアセットは、nullとして渡して拒否させます。
             AiPolicyProfile.CreateCustom(key, displayName, provider != null ? provider : null, requiredCapabilities, requiresAttack, requiresMobility);

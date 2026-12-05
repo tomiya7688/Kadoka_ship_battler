@@ -56,7 +56,7 @@ Kadoka ship battler の船戦を、2D見下ろし・5対5・操作キャラ切�
 - `DirectCannon`: 低い弾道。直線的で到達が速い。
 - `ArcCannon`: 高い弾道。Directとは異なる飛行経路を取る。
 
-砲台のワールド上の基準位置は全船種で共通とする。船種によって変わるのは部屋構造と弾出現地点であり、砲台アンカーと侵入口アンカーは共通である。
+砲台のワールド上の基準位置は全船種で共通とする。船種によって変わるのは部屋構造と弾出現地点であり、砲台アンカーと侵入口アンカーは共通です。
 
 現在の1砲台プロトタイプは、2砲台対応の基盤へ段階的に置き換える。
 
@@ -131,7 +131,7 @@ Crew
 キャラクター側には次を持たせる。
 
 - `ProjectileHardness`
-- 発射時速度補正
+- 発射時の速度補正
 - 使用可能な砲台／弾道
 - 飛行中の固有挙動
 - 敵船到達時の着地点・侵入挙動
@@ -256,14 +256,12 @@ Active
 
 Kadoka側では5対5、操作切替、重量制運搬、前方扇状視界、学習するUtility AIを追加する。
 
-## 船員の戦闘不能・復帰の実装状況（Issue #40 第1段階、最終確認日 2026-11-07）
+## 船員の戦闘不能・復帰の実装状況（Issue #40、最終確認日 2026-12-05）
 
-純C#の状態機械 `CrewLifecycleModel`（`Assets/KadokaShipBattler/Scripts/Runtime/Characters/CrewLifecycleModel.cs`）を実装済みです。
+`CrewMember` は、純C#の状態機械 `CrewLifecycleModel` を使います。実装は `Scripts/Runtime/Characters/CrewLifecycleModel.cs` です。
 
-- 状態は Active → Downed → Respawning → Active。通常攻撃・敵船内での敗北・キャラクター弾の撃墜のどれからも同じ `Down()` を呼びます。
-- 倒れた時の後始末（制御停止・予約解放・所持弾処理・飛行終了・操作対象の切替）は `onDowned` として1回だけ実行します。復帰時の配置とHP全回復は `onRespawned` で1回だけ実行します。
-- 復帰時間は引数（データ由来）で渡します。`DisableRespawn()` 以後は復帰しません（コア破壊後）。
-- `IsTargetable` は Active の間だけ true です。AI・操作切替・タスク予約は、これを見て復帰待ちの船員を対象から外します。
-- 検証: `Tools/CI` の gameplay チェック（327件）。
-
-未実装: Unity側（`CrewMember` / `PlayerCrewController` / `CharacterProjectile.Shootdown` からの接続、スポーン位置の配置、AI・操作切替・予約が `IsTargetable` を見る変更）。PlayMode の確認が必要です。
+- 状態は Active → Downed → Respawning → Active です。倒れる処理と復帰の処理は、それぞれ1回だけ実行します。
+- 倒れた時は所持弾を返却し、視界を消します。砲台に装填中の船員は、砲台から外します。
+- 復帰時はHPを満タンにして生成位置へ戻し、乗り込み状態を解除します。コア破壊後は復帰しません。
+- 復帰時間は戦闘データの `respawnSeconds` で指定します。省略時は10秒です。
+- 検証は `Tools/CI` の gameplay チェックと PlayMode の `CrewLifecycleIntegrationTests` です。

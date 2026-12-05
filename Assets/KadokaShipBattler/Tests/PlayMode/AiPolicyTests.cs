@@ -75,6 +75,27 @@ namespace KadokaShipBattler.Tests
             finally { Object.DestroyImmediate(provider); }
         }
 
+        /* { "責務": "戦闘データの固有方針と復帰時間が実戦の船員へ届くことを確認します。", "処理": "加工していない戦闘の砲手で固有方針を選び、補正と復帰時間を調べます。", "引数": [], "戻り値": [] } */
+        [Test]
+        public void BattleDataSuppliesCustomPolicyAndRespawnTime()
+        {
+            var gunner = arena.PlayerCrew[1];
+            var definition = gunner.GetComponent<CrewMember>().Definition;
+            Assert.That(definition.CharacterId, Is.EqualTo("gunner"));
+            Assert.That(definition.RespawnSeconds, Is.EqualTo(10f));
+            Assert.That(Panel.TrySelectCrew(1), Is.True);
+            Assert.That(Panel.TrySelectCustomPolicy("ace-gunner"), Is.True);
+            Assert.That(Director.GetWeight(gunner, AiActionType.OperateCannon, 1f, false), Is.EqualTo(4f).Within(0.001f));
+        }
+
+        /* { "責務": "戦闘データで省略した復帰時間が既定値になることを確認します。", "処理": "項目のないJSONを実行時と同じ方法で読みます。", "引数": [], "戻り値": [] } */
+        [Test]
+        public void OmittedRespawnTimeKeepsDefaultWithUnityJson()
+        {
+            var data = JsonUtility.FromJson<BattleCrewDefinition>("{\"characters\":[{\"id\":\"a\",\"displayName\":\"A\",\"maxHp\":1}]}");
+            Assert.That(data.characters[0].respawnSeconds, Is.EqualTo(10f));
+        }
+
         /* { 処理: 全員が一つのチーム設定を共有し、個人設定は独立することを確認します。 } */
         [Test]
         public void TeamAndIndividualSettingsAreIndependent()

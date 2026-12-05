@@ -456,6 +456,25 @@ Check(restored.GetWeight(AiActionType.DefendShip) == learned.GetWeight(AiActionT
     Check(flaky.State == CrewLifecycleState.Active && attempts == 2, "Respawn is retried on the next tick");
 }
 
+// 復帰時間と固有方針の戦闘データを検証します。
+{
+    var stats = new CharacterStats { id = "data", displayName = "Data", maxHp = 10, moveSpeed = 1 };
+    Check(stats.respawnSeconds == 10f, "Respawn time defaults to 10 seconds");
+    stats.respawnSeconds = -1;
+    Check(RejectsData(stats), "Reject negative respawn time");
+    stats.respawnSeconds = 5;
+    stats.customPolicies = new[] { new CustomPolicyStats { key = "a", displayName = "A" }, new CustomPolicyStats { key = "a", displayName = "B" } };
+    Check(RejectsData(stats), "Reject duplicate custom policy keys");
+    stats.customPolicies = new[] { new CustomPolicyStats { key = "a", displayName = "A", weights = new[] { new KadokaShipBattler.Characters.ActionWeightStats { weight = 5 } } } };
+    Check(RejectsData(stats), "Reject custom policy weight above 4");
+}
+
+bool RejectsData(CharacterStats data)
+{
+    try { data.Validate(); return false; }
+    catch (ArgumentException) { return true; }
+}
+
 bool Throws(Action action)
 {
     try { action(); return false; }

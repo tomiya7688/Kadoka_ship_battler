@@ -25,7 +25,13 @@ pwsh E:/projects/small_projects/shared-queue/Invoke-SharedQueue.ps1 -Resource un
 
 ## 整形
 
-整形ツールの設定はまだありません。変更したファイルは、周囲の書式と [コーディング規約](../コーディング規約.md) に合わせます。行末の空白は `git diff --check` で確認します。
+変更した C# ファイルは、.NET SDK 付属の `dotnet format` で空白を整えます。確認は次のコマンドで行い、終了コード 0 が合格です。整形する時は `--verify-no-changes` を外します。
+
+```powershell
+dotnet format whitespace . --folder --verify-no-changes --include <変更した .cs ファイル>
+```
+
+命名などは [コーディング規約](../コーディング規約.md) に合わせます。行末の空白は `git diff --check` で確認します。
 
 ## 完了条件
 
