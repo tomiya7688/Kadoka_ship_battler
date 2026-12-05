@@ -20,7 +20,7 @@ namespace KadokaShipBattler.Characters
 
         public CharacterProjectileModel Model => model;
 
-        /* { 処理: 船員を発射します。前提: 呼び出し側が砲台の位置と敵船を渡します。戻り値: 発射できたらtrueです。 } */
+        /* { "責務": "船員を弾として発射します。", "処理": "操作を止めて飛行を始め、飛行中に倒れた通知を購読します。", "引数": ["passenger: 生存中の船員", "from: 砲台の位置", "target: 敵船", "behaviour: 弾の追加挙動（省略可）", "trajectoryKind: 弾道の種類"], "戻り値": ["飛行中の弾。船員か敵船が使えなければnull"] } */
         public static CharacterProjectile Launch(CrewMember passenger, Vector2 from, ShipController target, IProjectileBehaviour behaviour = null,
             ProjectileTrajectoryKind trajectoryKind = ProjectileTrajectoryKind.Direct)
         {
@@ -34,6 +34,9 @@ namespace KadokaShipBattler.Characters
             if (projectile.controller != null) projectile.controller.enabled = false;
             // 着地後に無効化された再利用コンポーネントでも、再び飛行を更新します。
             projectile.enabled = true;
+            // 同じ船員を再発射しても、購読は1つにします。
+            passenger.Downed -= projectile.EndFlight;
+            passenger.Downed += projectile.EndFlight;
             passenger.transform.position = new Vector3(from.x, from.y, 0f);
             ProjectileClashField.Register(projectile.model, passenger.TeamSide);
             return projectile;
@@ -56,9 +59,10 @@ namespace KadokaShipBattler.Characters
         /* { 処理: 飛行中の敵対する弾（通常砲弾・キャラクター弾）との重なりをモデルへ渡します。重なり始めの1回だけ耐久が減ります。 } */
         private void ResolveClashes() => ProjectileClashField.Resolve(model, crew.TeamSide);
 
-        /* { 処理: 敵船内へ着地した船員を行動へ復帰させます。 } */
+        /* { "責務": "敵船内へ着地した船員を行動へ復帰させます。", "処理": "通知の購読と衝突の登録を外し、侵入状態で操作を戻します。", "引数": [], "戻り値": [] } */
         private void Land()
         {
+            crew.Downed -= EndFlight;
             ProjectileClashField.Unregister(model);
             // 着地した船員は、相手船の船体が無傷でもその部屋を移動できます。
             if (controller != null)
@@ -77,6 +81,19 @@ namespace KadokaShipBattler.Characters
             enabled = false;
         }
 
-        private void OnDestroy() => ProjectileClashField.Unregister(model);
+        /* { "責務": "飛行を終了します。", "処理": "衝突の登録を外して更新を止めます。飛行中に攻撃で倒れた場合は着地させません。", "引数": ["downed: 倒れた船員"], "戻り値": [] } */
+        private void EndFlight(CrewMember downed)
+        {
+            downed.Downed -= EndFlight;
+            ProjectileClashField.Unregister(model);
+            enabled = false;
+        }
+
+        /* { "責務": "破棄時の後始末をします。", "処理": "通知の購読と衝突の登録を外します。", "引数": [], "戻り値": [] } */
+        private void OnDestroy()
+        {
+            if (crew != null) crew.Downed -= EndFlight;
+            ProjectileClashField.Unregister(model);
+        }
     }
 }
