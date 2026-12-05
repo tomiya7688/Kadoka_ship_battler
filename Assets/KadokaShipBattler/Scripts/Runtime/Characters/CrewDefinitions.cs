@@ -50,7 +50,7 @@ namespace KadokaShipBattler.Characters
         public string[] allowedPolicies;
         public CustomPolicyStats[] customPolicies;
 
-        /* { "責務": "戦闘データの不正を読込時に拒否します。", "処理": "能力値、通常攻撃、能力フラグ、復帰時間、固有方針を調べ、不正はArgumentExceptionにします。", "引数": [], "戻り値": [] } */
+        /* { "責務": "戦闘データの不正を読込時に拒否します。", "処理": "能力値、通常攻撃、能力フラグ、復帰時間、固有方針（行動の重複指定を含む）を調べ、不正はArgumentExceptionにします。", "引数": [], "戻り値": [] } */
         public void Validate()
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName))
@@ -72,8 +72,11 @@ namespace KadokaShipBattler.Characters
                 if (policy == null || string.IsNullOrWhiteSpace(policy.key) || string.IsNullOrWhiteSpace(policy.displayName) ||
                     !keys.Add(policy.key) || (policy.requiredCapabilities & ~allowed) != 0)
                     throw new ArgumentException("Invalid custom policy: " + id);
+                // 同じ行動の補正は先頭だけが使われるため、重複指定は拒否します。
+                var actions = new HashSet<AiActionType>();
                 foreach (var entry in policy.weights ?? Array.Empty<ActionWeightStats>())
-                    if (entry == null || !Enum.IsDefined(typeof(AiActionType), entry.action) || !NonNegative(entry.weight) || entry.weight > 4)
+                    if (entry == null || !Enum.IsDefined(typeof(AiActionType), entry.action) || !actions.Add(entry.action) ||
+                        !NonNegative(entry.weight) || entry.weight > 4)
                         throw new ArgumentException("Invalid custom policy weight: " + id + "/" + policy.key);
             }
         }

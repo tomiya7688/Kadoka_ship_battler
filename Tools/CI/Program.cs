@@ -467,6 +467,9 @@ Check(restored.GetWeight(AiActionType.DefendShip) == learned.GetWeight(AiActionT
     Check(RejectsData(stats), "Reject duplicate custom policy keys");
     stats.customPolicies = new[] { new CustomPolicyStats { key = "a", displayName = "A", weights = new[] { new KadokaShipBattler.Characters.ActionWeightStats { weight = 5 } } } };
     Check(RejectsData(stats), "Reject custom policy weight above 4");
+    var same = new KadokaShipBattler.Characters.ActionWeightStats { weight = 2 };
+    stats.customPolicies = new[] { new CustomPolicyStats { key = "a", displayName = "A", weights = new[] { same, same } } };
+    Check(RejectsData(stats), "Reject repeated action weight");
 }
 
 bool RejectsData(CharacterStats data)
