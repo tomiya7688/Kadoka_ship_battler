@@ -156,7 +156,7 @@ namespace KadokaShipBattler.Tests
             Assert.That(Inventory.CurrentWeight, Is.EqualTo(5));
             arena.AllyActionsEnabled = true;
             var ai = actor.GetComponent<CrewAmmoAiController>();
-            for (var step = 0; step < 100 && arena.EnemyShip.CurrentHull > 35; step++) { ai.Tick(0.1f); AmmoProjectile.AdvanceAll(0.1f); }
+            for (var step = 0; step < 100 && (Inventory.Count > 0 || arena.PlayerCannon.IsLoaded); step++) { ai.Tick(0.1f); AmmoProjectile.AdvanceAll(0.1f); }
             ShellFlight.Land();
             Assert.That(arena.EnemyShip.CurrentHull, Is.EqualTo(35));
             Assert.That(Inventory.Count, Is.Zero);
