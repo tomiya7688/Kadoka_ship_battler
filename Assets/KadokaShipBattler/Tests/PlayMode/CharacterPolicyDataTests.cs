@@ -1,7 +1,9 @@
+using System.Text.RegularExpressions;
 using KadokaShipBattler.AI;
 using KadokaShipBattler.Characters;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace KadokaShipBattler.Tests
 {
@@ -63,6 +65,27 @@ namespace KadokaShipBattler.Tests
                 Assert.IsFalse(state.TrySetCustomPolicy(2, "ace-gunner"), "Another character cannot use it");
             }
             finally { Object.DestroyImmediate(other); }
+        }
+
+        /* { "責務": "不正な固有方針があっても船員を登録できることを確認します。", "処理": "空キー、provider未設定、重複キーを混ぜ、有効な1件だけが残ることを調べます。", "引数": [], "戻り値": [] } */
+        [Test]
+        public void InvalidOrDuplicateCustomPoliciesAreSkippedWithoutBlockingRegistration()
+        {
+            definition.SetPolicyData(null, new[]
+            {
+                new CharacterCustomPolicy { key = "", displayName = "No key", provider = provider },
+                new CharacterCustomPolicy { key = "no-provider", displayName = "No provider" },
+                new CharacterCustomPolicy { key = "ace", displayName = "Ace", provider = provider },
+                new CharacterCustomPolicy { key = "ace", displayName = "Ace again", provider = provider }
+            });
+            LogAssert.Expect(LogType.Warning, new Regex("Invalid custom policy ignored"));
+            LogAssert.Expect(LogType.Warning, new Regex("Invalid custom policy ignored"));
+            LogAssert.Expect(LogType.Warning, new Regex("Duplicate custom policy key ignored"));
+            var profiles = CrewPolicyDirector.BuildCustomPolicies(definition);
+            Assert.AreEqual(1, profiles.Count);
+            var state = new AiPolicyState();
+            Assert.IsTrue(state.Register(1, CrewPolicyDirector.BuildAbilities(definition), profiles));
+            Assert.IsTrue(state.TrySetCustomPolicy(1, "ace"));
         }
 
         [Test]

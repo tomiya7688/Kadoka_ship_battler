@@ -15,6 +15,9 @@ namespace KadokaShipBattler.Characters
         private Vector3 spawnPosition;
         private Color baseColor = Color.white;
 
+        // 戦闘不能になった時の通知です。砲台など、船員を保持する側が解放に使います。
+        public event System.Action<CrewMember> Downed;
+
         public CharacterDefinition Definition => definition;
         public TeamSide TeamSide => teamSide;
         public float CurrentHp => Health.CurrentHp;
@@ -53,9 +56,10 @@ namespace KadokaShipBattler.Characters
         /* { 処理: コアが破壊された後は復帰しないようにします。 } */
         public void DisableRespawn() => Lifecycle.DisableRespawn();
 
-        /* { 処理: 倒れた時の後始末です。所持弾の返却、視界の消去、見た目を暗くします。予約とAIの対象外はIsAliveで自然に外れます。 } */
+        /* { "責務": "倒れた時の後始末をします。", "処理": "保持側へ通知し、所持弾の返却、視界の消去、見た目を暗くします。予約とAIの対象外はIsAliveで自然に外れます。", "引数": [], "戻り値": [] } */
         private void OnDowned()
         {
+            Downed?.Invoke(this);
             GetComponent<CrewAmmoInventory>()?.ReleaseAll();
             GetComponent<VisionSensor>()?.Clear();
             var renderer = GetComponent<SpriteRenderer>();

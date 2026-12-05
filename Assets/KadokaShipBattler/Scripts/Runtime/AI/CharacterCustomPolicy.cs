@@ -21,6 +21,7 @@ namespace KadokaShipBattler.AI
 
         /* { 処理: 純粋な方針の定義へ変換します。戻り値: 固有方針。例外: キー・表示名・providerが不正なら拒否します。 } */
         public AiPolicyProfile ToProfile() =>
-            AiPolicyProfile.CreateCustom(key, displayName, provider, requiredCapabilities, requiresAttack, requiresMobility);
+            // Unity上で未設定・破棄済みのアセットは、nullとして渡して拒否させます。
+            AiPolicyProfile.CreateCustom(key, displayName, provider != null ? provider : null, requiredCapabilities, requiresAttack, requiresMobility);
     }
 }

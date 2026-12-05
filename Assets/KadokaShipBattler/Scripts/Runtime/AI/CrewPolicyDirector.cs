@@ -36,12 +36,26 @@ namespace KadokaShipBattler.AI
                 definition.CarryCapacity, definition.MaxCarryCount, definition.CanFly, definition.CanPhase,
                 new System.Collections.Generic.List<AiPolicyId>(definition.AllowedPolicyIds));
 
-        /* { 処理: キャラ定義の固有方針を、純粋な方針の一覧へ変換します。戻り値: 固有方針（なければ空）。 } */
+        /* { "責務": "キャラ定義の固有方針を、純粋な方針の一覧へ変換します。", "処理": "不正な定義と重複キーは警告して除き、残りを定義順に返します。", "引数": ["definition: 変換元のキャラ定義"], "戻り値": ["固有方針（なければ空）"], "副作用": ["除いた定義を警告ログへ出します"] } */
         public static System.Collections.Generic.IReadOnlyList<AiPolicyProfile> BuildCustomPolicies(CharacterDefinition definition)
         {
             var profiles = new System.Collections.Generic.List<AiPolicyProfile>();
+            var keys = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
             foreach (var custom in definition.CustomPolicies)
-                if (custom != null) profiles.Add(custom.ToProfile());
+            {
+                if (custom == null) continue;
+                // 1件の不正な定義で、船員の登録全体が失敗しないようにします。
+                try
+                {
+                    var profile = custom.ToProfile();
+                    if (keys.Add(profile.Key)) profiles.Add(profile);
+                    else Debug.LogWarning($"Duplicate custom policy key ignored: {definition.DisplayName}/{profile.Key}");
+                }
+                catch (System.ArgumentException error)
+                {
+                    Debug.LogWarning($"Invalid custom policy ignored: {definition.DisplayName}/{custom.key}: {error.Message}");
+                }
+            }
             return profiles;
         }
 

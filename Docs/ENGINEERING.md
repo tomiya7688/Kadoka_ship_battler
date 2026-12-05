@@ -17,8 +17,10 @@ dotnet run --project Tools/CI/Actions/ActionChecks.csproj --configuration Releas
 
 PlayMode は Unity Editor 6000.3.24f1 の batchmode で実行します。PC 全体の共通キュー（資源 `unity-editor`）を通します。`-nographics` は付けません。合否は結果 XML の `failed="0"` で判定します。
 
+開発PCでは、次のようにキューへ登録します。キューは開発PCのローカル環境にあり、このリポジトリには含みません。キューがない環境では、`-Command` の中のコマンドを直接実行します。
+
 ```powershell
-& $env:UNITY_EDITOR_PATH -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults results.xml -logFile unity.log
+pwsh E:/projects/small_projects/shared-queue/Invoke-SharedQueue.ps1 -Resource unity-editor -Project Kadoka_ship_battler -WorkDir . -Command '& $env:UNITY_EDITOR_PATH -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults results.xml -logFile unity.log'
 ```
 
 ## 整形

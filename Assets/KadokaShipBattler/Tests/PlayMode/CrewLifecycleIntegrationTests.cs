@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using KadokaShipBattler.Characters;
 using KadokaShipBattler.Core;
+using KadokaShipBattler.Ships;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -72,6 +73,22 @@ namespace KadokaShipBattler.Tests
             Assert.IsFalse(controller.HasBoarded, "Boarding state is cleared on respawn");
             Assert.AreEqual(spawn.x, crew.transform.position.x, 0.001f);
             Assert.AreEqual(spawn.y, crew.transform.position.y, 0.001f);
+        }
+
+        /* { "責務": "装填中に倒れた船員が砲台に残らないことを確認します。", "処理": "自船の砲台へ装填して倒し、直後と復帰後の砲台と操作状態を調べます。", "引数": [], "戻り値": ["テストの進行"] } */
+        [UnityTest]
+        public IEnumerator DownedPassengerLeavesTheCannonAndRespawnsControllable()
+        {
+            var crew = arena.PlayerCrew[0].GetComponent<CrewMember>();
+            var cannon = arena.PlayerCannon;
+            SetRespawnSeconds(crew, 0.2f);
+            Assert.IsTrue(cannon.TryLoadCharacter(crew));
+            Assert.IsTrue(crew.ApplyDamage(crew.Definition.MaxHp));
+            Assert.IsFalse(cannon.IsLoaded, "Downed passenger is released from the cannon");
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsTrue(crew.IsAlive);
+            Assert.IsFalse(cannon.IsLoaded);
+            Assert.IsTrue(crew.GetComponent<PlayerCrewController>().enabled);
         }
 
         [UnityTest]
