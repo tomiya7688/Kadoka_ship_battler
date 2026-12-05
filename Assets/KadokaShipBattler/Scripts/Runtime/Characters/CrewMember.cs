@@ -46,10 +46,13 @@ namespace KadokaShipBattler.Characters
             return float.IsFinite(seconds) && seconds >= 0f ? seconds : 10f;
         }
 
-        /* { 処理: 戦闘不能中は復帰待ちの時間を進めます。 } */
+        /* { "責務": "戦闘不能中の復帰待ちを進めます。", "処理": "戦闘が終了していれば復帰を閉じてから、時間を進めます。", "引数": [], "戻り値": [] } */
         private void Update()
         {
             if (lifecycle == null || lifecycle.State == CrewLifecycleState.Active || Time.deltaTime <= 0f) return;
+            // コア破壊と同じフレームでも、更新順に関係なく復帰させません。
+            var controller = GetComponent<PlayerCrewController>();
+            if (controller != null && controller.Arena != null && controller.Arena.IsFinished) lifecycle.DisableRespawn();
             lifecycle.Tick(Time.deltaTime);
         }
 

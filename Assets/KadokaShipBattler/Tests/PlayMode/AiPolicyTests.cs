@@ -59,7 +59,8 @@ namespace KadokaShipBattler.Tests
             try
             {
                 var definition = Actor.GetComponent<CrewMember>().Definition;
-                definition.SetPolicyData(new[] { AiPolicyId.Supply }, new[] { new CharacterCustomPolicy { key = "ace", displayName = "Ace", provider = provider } });
+                definition.SetPolicyData(new[] { AiPolicyId.Supply }, new[] { new CharacterCustomPolicy { key = "ace", displayName = "Ace", provider = provider }, new CharacterCustomPolicy { key = "ace", displayName = "Ace again", provider = provider } });
+                LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Duplicate custom policy key ignored"));
                 // 定義データは登録時に読むため、方針状態を作り直して登録します。
                 typeof(CrewPolicyDirector).GetField("state", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                     .SetValue(Director, new AiPolicyState());

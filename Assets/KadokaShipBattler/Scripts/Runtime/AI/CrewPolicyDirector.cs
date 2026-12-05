@@ -13,6 +13,8 @@ namespace KadokaShipBattler.AI
     public sealed class CrewPolicyDirector : MonoBehaviour
     {
         private readonly AiPolicyState state = new();
+        // 船員ごとに、登録で採用した固有方針を保持します。
+        private readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.IReadOnlyList<AiPolicyProfile>> registeredCustomPolicies = new();
         public BattlePrototype Arena { get; private set; }
         public AiPolicyId TeamPolicy => state.TeamPolicy;
 
@@ -26,7 +28,10 @@ namespace KadokaShipBattler.AI
             if (actor == null || Arena == null || actor.Arena != Arena || actor.TeamSide != TeamSide.Player) return false;
             var definition = actor.GetComponent<CrewMember>().Definition;
             if (definition == null) return false;
-            return state.Register(actor.GetInstanceID(), BuildAbilities(definition), BuildCustomPolicies(definition));
+            var profiles = BuildCustomPolicies(definition);
+            if (!state.Register(actor.GetInstanceID(), BuildAbilities(definition), profiles)) return false;
+            registeredCustomPolicies[actor.GetInstanceID()] = profiles;
+            return true;
         }
 
         /* { 処理: キャラ定義から、能力と許可された標準方針を作ります。戻り値: 個人方針の選択可否に使う能力。 } */
@@ -59,12 +64,11 @@ namespace KadokaShipBattler.AI
             return profiles;
         }
 
-        /* { "責務": "船員の定義にある固有方針を画面へ渡します。", "処理": "定義の固有方針一覧を返し、方針の変換は行いません。", "引数": ["actor: 対象の船員"], "戻り値": ["固有方針の定義。船員や定義が無ければ空"] } */
-        public System.Collections.Generic.IReadOnlyList<CharacterCustomPolicy> GetCustomPolicies(PlayerCrewController actor)
-        {
-            var definition = actor == null ? null : actor.GetComponent<CrewMember>().Definition;
-            return definition == null ? System.Array.Empty<CharacterCustomPolicy>() : definition.CustomPolicies;
-        }
+        /* { "責務": "登録できた固有方針を画面へ渡します。", "処理": "登録時に採用した方針だけを返し、除いた定義は含めません。", "引数": ["actor: 対象の船員"], "戻り値": ["固有方針。未登録の船員は空"] } */
+        public System.Collections.Generic.IReadOnlyList<AiPolicyProfile> GetCustomPolicies(PlayerCrewController actor) =>
+            actor != null && registeredCustomPolicies.TryGetValue(actor.GetInstanceID(), out var profiles)
+                ? profiles
+                : System.Array.Empty<AiPolicyProfile>();
 
         /* { "責務": "現在の個人方針を一意に識別します。", "処理": "固有方針は定義のキー、標準方針は列挙名を返します。", "引数": ["actor: 同じ戦闘の登録済み船員"], "戻り値": ["方針のキー"] } */
         public string GetIndividualPolicyKey(PlayerCrewController actor) => state.GetIndividualPolicyKey(actor.GetInstanceID());

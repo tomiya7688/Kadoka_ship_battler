@@ -124,12 +124,13 @@ namespace KadokaShipBattler.AI
             var currentKey = director.GetIndividualPolicyKey(actor);
             foreach (var custom in director.GetCustomPolicies(actor))
             {
-                if (custom == null) continue;
-                var reason = director.GetCustomUnavailableReason(actor, custom.key);
-                var label = (currentKey == custom.key ? "* " : "") + custom.displayName;
+                var reason = director.GetCustomUnavailableReason(actor, custom.Key);
+                // 固有方針のキーが標準方針名と同じでも、標準方針の選択中は印を付けません。
+                var selected = director.GetIndividualPolicy(actor) == AiPolicyId.Custom && currentKey == custom.Key;
+                var label = (selected ? "* " : "") + custom.DisplayName;
                 if (reason.Length != 0) label += " - " + reason;
                 GUI.enabled = previousEnabled && reason.Length == 0;
-                if (GUILayout.Button(label)) TrySelectCustomPolicy(custom.key);
+                if (GUILayout.Button(label)) TrySelectCustomPolicy(custom.Key);
             }
             GUI.enabled = previousEnabled;
         }

@@ -294,9 +294,9 @@ Kadokaではこの「キャラごとの作戦差」を、固定行動AIではな
 
 ## 弾の行動要求（縦断スライス）
 
-人間操作とAIが弾を拾う・装填する・発射するとき、判定規則が分散しないよう、同じ型の要求を1つの入口へ渡します。
+人間操作とAIが弾を拾う・装填するとき、判定規則が分散しないよう、同じ型の要求を1つの入口へ渡します。
 
-- 要求は `AmmoActionRequest`（`Scripts/Runtime/Core/AmmoActions.cs`）です。種類は拾う、装填、発射、取り消しの4つで、人間のUI入力もAIの判断も同じファクトリで作ります。
+- 要求は `AmmoActionRequest`（`Scripts/Runtime/Core/AmmoActions.cs`）です。型の種類は拾う、装填、発射、取り消しの4つです。拾う操作と装填は、人間のUI入力もAIの判断も同じファクトリで作ります。
 - 要求の入口の判定と状態更新は `AmmoActionProcessor.Execute` が行います。現在この入口を通る操作は、配線済みの拾う操作と装填だけです。能力違反、二重装填、戦闘不能、資源不足、味方撃ち、他陣営の砲台への装填は、理由を付けて拒否します。結果は `AmmoActionResult`（成功、または `AmmoActionFailure`）です。
 - 状態の所有者は一意です。所持弾は `AmmoActor.Inventory`、装填済みの弾は `CannonState`、船体は `ShipBattleState` が持ちます。拾う操作と装填の更新はプロセッサ経由です。発射は現在 `CannonController.FireAt` が行います。戦闘不能になった船員が運んでいた弾は `CrewAmmoInventory.ReleaseAll` が山札へ戻します。
 - 検証は `Tools/CI/Actions`（`dotnet run --project Tools/CI/Actions/ActionChecks.csproj --configuration Release`）です。

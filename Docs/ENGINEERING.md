@@ -19,6 +19,12 @@ PlayMode は Unity Editor 6000.3.24f1 の batchmode で実行します。PC 全�
 
 開発PCでは、次のようにキューへ登録します。キューは開発PCのローカル環境にあり、このリポジトリには含みません。キューがない環境では、`-Command` の中のコマンドを直接実行します。
 
+実行の前に、環境変数 `UNITY_EDITOR_PATH` へ Unity Editor の実行ファイルのパスを設定します。キューを使わない場合も同じです。
+
+```powershell
+$env:UNITY_EDITOR_PATH = '<インストール先>/6000.3.24f1/Editor/Unity.exe'
+```
+
 ```powershell
 pwsh E:/projects/small_projects/shared-queue/Invoke-SharedQueue.ps1 -Resource unity-editor -Project Kadoka_ship_battler -WorkDir . -Command '& $env:UNITY_EDITOR_PATH -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults results.xml -logFile unity.log'
 ```

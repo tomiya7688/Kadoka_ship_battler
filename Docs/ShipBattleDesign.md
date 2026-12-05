@@ -258,7 +258,7 @@ Kadoka側では5対5、操作切替、重量制運搬、前方扇状視界、学
 
 ## 船員の戦闘不能・復帰の実装状況（Issue #40、最終確認日 2026-12-05）
 
-`CrewMember` は、純C#の状態機械 `CrewLifecycleModel` を使います。実装は `Scripts/Runtime/Characters/CrewLifecycleModel.cs` です。
+`CrewMember` は、純C#の状態機械 `CrewLifecycleModel` を使います。実装は `Assets/KadokaShipBattler/Scripts/Runtime/Characters/CrewLifecycleModel.cs` です。
 
 - 状態は Active → Downed → Respawning → Active です。倒れる処理と復帰の処理は、それぞれ1回だけ実行します。
 - 倒れた時は所持弾を返却し、視界を消します。砲台に装填中の船員は、砲台から外します。
