@@ -45,6 +45,16 @@ namespace KadokaShipBattler.AI
             return profiles;
         }
 
+        /* { "責務": "船員の定義にある固有方針を画面へ渡します。", "処理": "定義の固有方針一覧を返し、方針の変換は行いません。", "引数": ["actor: 対象の船員"], "戻り値": ["固有方針の定義。船員や定義が無ければ空"] } */
+        public System.Collections.Generic.IReadOnlyList<CharacterCustomPolicy> GetCustomPolicies(PlayerCrewController actor)
+        {
+            var definition = actor == null ? null : actor.GetComponent<CrewMember>().Definition;
+            return definition == null ? System.Array.Empty<CharacterCustomPolicy>() : definition.CustomPolicies;
+        }
+
+        /* { "責務": "現在の個人方針を一意に識別します。", "処理": "固有方針は定義のキー、標準方針は列挙名を返します。", "引数": ["actor: 同じ戦闘の登録済み船員"], "戻り値": ["方針のキー"] } */
+        public string GetIndividualPolicyKey(PlayerCrewController actor) => state.GetIndividualPolicyKey(actor.GetInstanceID());
+
         /* { 処理: 固有方針を設定します。戻り値: 定義に無い方針、能力不足、戦闘終了はfalseです。 } */
         public bool TrySetCustomPolicy(PlayerCrewController actor, string key)
         {

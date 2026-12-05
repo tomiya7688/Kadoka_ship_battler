@@ -50,6 +50,31 @@ namespace KadokaShipBattler.Tests
             yield return null;
         }
 
+        /* { "責務": "画面経由の固有方針選択を検証します。", "処理": "定義に固有方針と許可一覧を与えて船員を登録し直し、設定・拒否・許可外の理由を確認します。", "引数": [], "戻り値": [] } */
+        [Test]
+        public void PanelSelectsOnlyTheCharactersOwnCustomPolicy()
+        {
+            var provider = ScriptableObject.CreateInstance<ActionWeightProviderAsset>();
+            provider.SetWeights(new[] { new ActionWeightProviderAsset.Entry { action = AiActionType.OperateCannon, weight = 3f } });
+            try
+            {
+                var definition = Actor.GetComponent<CrewMember>().Definition;
+                definition.SetPolicyData(new[] { AiPolicyId.Supply }, new[] { new CharacterCustomPolicy { key = "ace", displayName = "Ace", provider = provider } });
+                // 定義データは登録時に読むため、方針状態を作り直して登録します。
+                typeof(CrewPolicyDirector).GetField("state", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(Director, new AiPolicyState());
+                Assert.That(Director.Register(Actor), Is.True);
+                Assert.That(Panel.TrySelectCrew(0), Is.True);
+                Assert.That(Director.GetCustomPolicies(Actor).Count, Is.EqualTo(1));
+                Assert.That(Panel.TrySelectCustomPolicy("ace"), Is.True);
+                Assert.That(Director.GetIndividualPolicyKey(Actor), Is.EqualTo("ace"));
+                Assert.That(Panel.TrySelectCustomPolicy("unknown"), Is.False);
+                Assert.That(Director.GetIndividualPolicyKey(Actor), Is.EqualTo("ace"));
+                Assert.That(Director.GetUnavailableReason(Actor, AiPolicyId.Guard), Is.EqualTo("Policy not allowed for this character"));
+            }
+            finally { Object.DestroyImmediate(provider); }
+        }
+
         /* { 処理: 全員が一つのチーム設定を共有し、個人設定は独立することを確認します。 } */
         [Test]
         public void TeamAndIndividualSettingsAreIndependent()
