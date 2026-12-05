@@ -56,6 +56,7 @@ namespace KadokaShipBattler.Tests
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
             var arena = Object.FindFirstObjectByType<BattlePrototype>();
+            Assert.That(arena, Is.Not.Null, "BattlePrototype scene must contain the arena");
             objects.Add(arena.gameObject);
             Assert.That(arena.PlayerCannon.TrajectoryKind, Is.EqualTo(ProjectileTrajectoryKind.Direct));
             Assert.That(arena.EnemyCannon.TrajectoryKind, Is.EqualTo(ProjectileTrajectoryKind.Arc));
