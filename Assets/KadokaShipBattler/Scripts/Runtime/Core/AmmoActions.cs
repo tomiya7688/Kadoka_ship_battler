@@ -147,13 +147,14 @@ namespace KadokaShipBattler.Core
             return request.Cannon.TryLoadFrom(actor.Inventory, request.Owner, actor.Side) ? new AmmoActionResult(AmmoActionFailure.None) : Fail(AmmoActionFailure.CannotLoad);
         }
 
+        /* { "責務": "発射要求を判定し、砲台から弾を取り外して返します。", "処理": "要求の不備・陣営・装填の有無を順に確かめ、砲台のDetachで弾を外します。ダメージと山札への返却は着弾側が行い、ここでは与えません。", "引数": ["request: 発射要求", "actor: 行動する船員"], "戻り値": ["成功なら取り外した弾を含む結果、拒否なら理由"] } */
         private static AmmoActionResult Fire(AmmoActionRequest request, AmmoActor actor)
         {
             if (request.Cannon == null || request.Owner == null || request.Target == null) return Fail(AmmoActionFailure.InvalidRequest);
             if (request.Owner.TeamSide != actor.Side) return Fail(AmmoActionFailure.WrongSide);
             if (request.Cannon.LoadedAmmo == null) return Fail(AmmoActionFailure.NothingLoaded);
-            var ammo = request.Cannon.LoadedAmmo;
-            return request.Cannon.FireAt(request.Owner, request.Target) ? new AmmoActionResult(AmmoActionFailure.None, ammo) : Fail(AmmoActionFailure.InvalidTarget);
+            var ammo = request.Cannon.Detach(request.Owner, request.Target);
+            return ammo != null ? new AmmoActionResult(AmmoActionFailure.None, ammo) : Fail(AmmoActionFailure.InvalidTarget);
         }
 
         private static AmmoActionResult Cancel(AmmoActor actor)

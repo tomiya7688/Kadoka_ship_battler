@@ -79,14 +79,20 @@ namespace KadokaShipBattler.Ships
             loadedCharacter = null;
         }
 
-        /* { 処理: 装填した弾を敵船へ発射します。通常砲弾は飛翔体になり、着弾したときにだけダメージを与えます。戻り値: 発射できたらtrueです。 } */
+        /* { "責務": "装填した弾を敵船へ発射します。", "処理": "船員が装填されていればその発射へ回します。通常砲弾は共通の行動要求の入口で取り外し、飛翔体にします。ダメージは着弾したときにだけ与えます。飛翔体を作れなければ弾を山札へ戻します。", "引数": ["target: 発射先の船"], "戻り値": ["発射できたらtrue"] } */
         public bool FireAt(ShipController target)
         {
             if (loadedCharacter != null) return FireCharacterAt(target);
             if (OwnerShip == null || target == null) return false;
-            var ammo = state.Detach(OwnerShip.BattleState, target.BattleState);
-            if (ammo == null) return false;
-            return AmmoProjectile.Launch(ammo, OwnerShip.TeamSide, target, transform.position, trajectoryKind) != null;
+            // 発射の判定と弾の取り外しは、人間操作もAIも共通の処理器で行います。
+            var actor = new AmmoActor(OwnerShip.TeamSide, true, new AmmoCarryState(), true);
+            var result = AmmoActionProcessor.Execute(AmmoActionRequest.Fire(actor, state, OwnerShip.BattleState, target.BattleState));
+            if (!result.Succeeded || result.Launched == null) return false;
+            var projectile = AmmoProjectile.Launch(result.Launched, OwnerShip.TeamSide, target, transform.position, trajectoryKind);
+            if (projectile != null) return true;
+            // 飛翔体を作れなかった弾は消さずに山札へ戻します。
+            if (result.Launched is ITrackedAmmo tracked) tracked.ReturnToDeck();
+            return false;
         }
 
         public bool TryInteract(CrewMember crew, CrewAmmoInventory inventory)
