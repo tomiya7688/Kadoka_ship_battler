@@ -156,6 +156,27 @@ namespace KadokaShipBattler.Tests
         }
 
         [UnityTest]
+        public IEnumerator ShotDownCharacterRespawnsThroughTheSameLifecycle()
+        {
+            var player = Ship(TeamSide.Player, 0);
+            var enemy = Ship(TeamSide.Enemy, 6);
+            var hard = Passenger(TeamSide.Player, 5);
+            var soft = Passenger(TeamSide.Enemy, 1);
+            var field = typeof(CharacterDefinition).GetField("respawnSeconds", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            field.SetValue(soft.Definition, 1.0f);
+            CharacterProjectile.Launch(hard, Vector2.zero, enemy);
+            CharacterProjectile.Launch(soft, Vector2.zero, enemy);
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsFalse(soft.IsAlive);
+            Assert.AreNotEqual(CrewLifecycleState.Active, soft.LifecycleState);
+            yield return new WaitForSeconds(1.4f);
+            Assert.IsTrue(soft.IsAlive);
+            Assert.AreEqual(CrewLifecycleState.Active, soft.LifecycleState);
+            Assert.IsTrue(soft.GetComponent<PlayerCrewController>().enabled, "Respawned crew is controllable again");
+            Assert.IsFalse(soft.GetComponent<PlayerCrewController>().HasBoarded);
+        }
+
+        [UnityTest]
         public IEnumerator ArcCannonLaunchesAlongACurveAndStillLands()
         {
             var player = Ship(TeamSide.Player, 0);

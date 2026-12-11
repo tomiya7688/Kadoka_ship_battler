@@ -10,6 +10,13 @@
     },
     {
       "id": "gunner", "displayName": "Gunner",
+      "respawnSeconds": 10,
+      "customPolicies": [
+        {
+          "key": "ace-gunner", "displayName": "Ace gunner", "requiredCapabilities": 4,
+          "weights": [ { "action": 3, "weight": 4 }, { "action": 5, "weight": 0.5 } ]
+        }
+      ],
       "maxHp": 70, "moveSpeed": 2.8,
       "carryCapacity": 3, "maxCarryCount": 1,
       "attackMode": 2, "attackDamage": 40, "attackRange": 2.5,
