@@ -173,6 +173,14 @@ ShipDefinition
 
 船パーツによるHP・攻撃・速度補正は、将来の拡張点として `ShipStatModifiers` を分離しておく。現段階では必須機能にしない。
 
+### 実装（純C#モデル）
+
+- `ShipDefinition`（`Scripts/Runtime/Ships/ShipDefinition.cs`）は、部屋構造・弾出現地点・基本船体HP・コアの部屋・3つのアンカー・見た目IDを持ち、`Validate()` で整合性を検査します。コアの部屋が存在しない、アンカーが船体外または重なる、HPが0以下の定義は拒否します。
+- `ShipCatalog` は検証済みの定義を船種IDで登録・取得します。重複IDと未登録IDは拒否します。
+- `ShipKnowledge` はAIへ渡す既知情報です。自船は全部屋・全ドア・コアの部屋を返します。敵船は、観測済みの部屋と、両端が観測済みのドアだけを返し、コアの部屋は観測済みの時だけ明かします。船体HPは含めません。砲台・侵入口のアンカーは外から見える基準位置として常に含めます。
+- 検証は `Tools/CI/Ships`（`dotnet run --project Tools/CI/Ships/ShipChecks.csproj --configuration Release`）です。
+- 未完了: Unity側で船種を選ぶ配線（`PrototypeNavigation.json` と `AmmoSpawnLayout` を `ShipDefinition` から選択）。Unityのサインイン後に行います。
+
 ## 部屋と移動
 
 船内はRoom Graphで表現する。
