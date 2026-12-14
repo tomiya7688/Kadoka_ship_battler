@@ -1,0 +1,41 @@
+# 設計書の目次
+
+- 目的: 設計書の入口です。変更する機能の設計書へ、この表から辿ります。
+- 状態: 運用中
+- 最終確認日: 2026-12-02
+- 関連: [AGENTS.md](../AGENTS.md)、[コーディング規約](../コーディング規約.md)、[開発フロー](../開発フロー.md)
+
+## 設計書の一覧
+
+| 作業の種類 | 最初に読む設計書 | 主な実装 | 検証 |
+| --- | --- | --- | --- |
+| 船の戦闘ループ、船体HPとコア、橋 | [ShipBattleDesign.md](ShipBattleDesign.md) | `Scripts/Runtime/Core`、`Scripts/Runtime/Ships` | `Tools/CI/Program.cs` |
+| 船員の戦闘不能・復帰 | [ShipBattleDesign.md](ShipBattleDesign.md) | `Scripts/Runtime/Characters/CrewLifecycleModel.cs` | `Tools/CI/Program.cs` |
+| キャラクターの弾、耐久、弾道 | [CharacterProjectile.md](CharacterProjectile.md) | `Scripts/Runtime/Characters/CharacterProjectileModel.cs`、`Scripts/Runtime/Ammo/ProjectileTrajectory.cs` | `Tools/CI/Projectiles` |
+| 弾薬、特殊効果、組み合わせ | [ProjectileAmmoDesign.md](ProjectileAmmoDesign.md)、[ProjectileClashEffectDesign.md](ProjectileClashEffectDesign.md) | `Scripts/Runtime/Ammo` | `Tools/CI/Projectiles` |
+| 船員のAI全体 | [CrewAiDesign.md](CrewAiDesign.md) | `Scripts/Runtime/AI` | `Tools/CI/Program.cs` |
+| チーム方針・個人方針・固有方針 | [AiPolicies.md](AiPolicies.md) | `Scripts/Runtime/AI/AiPolicy*.cs` | `Tools/CI/Policies` |
+| 作業予約・観測共有 | [CrewCoordination.md](CrewCoordination.md) | `Scripts/Runtime/AI/TaskReservation*.cs`、`SharedObservationBoard.cs` | `Tools/CI/Coordination` |
+| 敵チームの戦術 | [EnemyTactics.md](EnemyTactics.md) | `Scripts/Runtime/AI/EnemyTactical*.cs` | `Tools/CI/Tactics` |
+
+実装パスはすべて `Assets/KadokaShipBattler/` からの相対です。PlayModeテストは `Assets/KadokaShipBattler/Tests/PlayMode` にあります。
+
+## 検証コマンド
+
+純C#の検証は、リポジトリ直下で次のとおり実行します。どれも Unity を必要としません。
+
+```text
+dotnet run --project Tools/CI/GameplayChecks.csproj --configuration Release
+dotnet run --project Tools/CI/Projectiles/ProjectileChecks.csproj --configuration Release
+dotnet run --project Tools/CI/Policies/PolicyChecks.csproj --configuration Release
+dotnet run --project Tools/CI/Coordination/CoordinationChecks.csproj --configuration Release
+dotnet run --project Tools/CI/Tactics/TacticsChecks.csproj --configuration Release
+```
+
+PlayModeテストは Unity が必要で、`UNITY_EDITOR_PATH` の Unity を共有キュー（資源 `unity-editor`）経由で実行します。結果は成功・失敗・未実行・未確認を区別して報告します。
+
+## 探索を止める条件
+
+- 変更対象の設計書、実装、関連する検証が1つずつ見つかり、Issue の完了条件と対応づけられたら、それ以上の全体探索をしません。
+- `Library`、`Temp`、`obj`、`bin`、`*.meta`、生成された `.csproj` は読みません。Unity のアセットは、変更対象の `.cs` とその設計書を先に読み、必要なものだけを開きます。
+- 同じ説明を複数の文書へコピーせず、正本の設計書へリンクします。

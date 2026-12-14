@@ -34,6 +34,8 @@ jobs:
         run: dotnet run --project Tools/CI/Projectiles/ProjectileChecks.csproj --configuration Release
       - name: Compile production ammo actions and run action checks
         run: dotnet run --project Tools/CI/Actions/ActionChecks.csproj --configuration Release
+      - name: Compile production ship definitions and run ship checks
+        run: dotnet run --project Tools/CI/Ships/ShipChecks.csproj --configuration Release
       - name: Validate Unity assets and configuration
         run: |
           python3 - <<'PY'

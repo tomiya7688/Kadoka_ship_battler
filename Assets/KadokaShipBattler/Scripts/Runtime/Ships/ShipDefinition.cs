@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using KadokaShipBattler.Ammo;
+using KadokaShipBattler.Navigation;
+
+namespace KadokaShipBattler.Ships
+{
+    /* {
+        責務: 船種ごとに変わる部屋構造・弾出現地点・船体HPと、全船種で意味が同じアンカーを1つにまとめる船定義です。
+        前提: アンカーの意味（直射砲台・曲射砲台・侵入口）は全船種共通で、船種が変えるのは位置だけです。コア破壊ルール・25枠デッキ・5人編成は船定義に含めません。
+        フィールド: id=船種ID、map=部屋とドア、layout=弾出現地点、baseHullHp=基本船体HP、coreRoomId=コアのある部屋、directCannonAnchor/arcCannonAnchor/boardingAnchor=共通の意味を持つ基準位置、presentationId=見た目の参照ID。
+    } */
+    [Serializable]
+    public sealed class ShipDefinition
+    {
+        public string id;
+        public ShipMapData map;
+        public AmmoSpawnLayout layout;
+        public float baseHullHp;
+        public string coreRoomId;
+        public NavPoint directCannonAnchor;
+        public NavPoint arcCannonAnchor;
+        public NavPoint boardingAnchor;
+        public string presentationId;
+
+        /* { 処理: 定義の整合性を検証します。引数: なし。戻り値: なし。例外: 不正な定義はArgumentExceptionで拒否します。 } */
+        public void Validate()
+        {
+            if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Ship id is required.");
+            if (map == null) throw new ArgumentException("Ship map is required.");
+            map.Validate();
+            if (layout == null || layout.points == null || layout.points.Length == 0 || string.IsNullOrWhiteSpace(layout.id))
+                throw new ArgumentException("Ammo spawn layout is required.");
+            foreach (var point in layout.points)
+                if (point == null || !NavPoint.Finite(point.x) || !NavPoint.Finite(point.y)) throw new ArgumentException("Invalid ammo spawn point.");
+            if (!NavPoint.Finite(baseHullHp) || baseHullHp <= 0) throw new ArgumentException("Base hull HP must be positive.");
+            if (string.IsNullOrWhiteSpace(coreRoomId) || Array.Find(map.rooms, room => room.id == coreRoomId) == null)
+                throw new ArgumentException("Core room must exist in the ship map.");
+            if (string.IsNullOrWhiteSpace(presentationId)) throw new ArgumentException("Presentation id is required.");
+            // 3つのアンカーは船体上にあり、互いに別の位置でなければ意味が区別できません。
+            RequireOnShip(directCannonAnchor);
+            RequireOnShip(arcCannonAnchor);
+            RequireOnShip(boardingAnchor);
+            if (SamePoint(directCannonAnchor, arcCannonAnchor) || SamePoint(directCannonAnchor, boardingAnchor) || SamePoint(arcCannonAnchor, boardingAnchor))
+                throw new ArgumentException("Anchors must be distinct.");
+        }
+
+        private void RequireOnShip(NavPoint point)
+        {
+            if (!point.IsFinite) throw new ArgumentException("Anchor must be finite.");
+            foreach (var room in map.rooms)
+                if (room.Contains(point)) return;
+            throw new ArgumentException("Anchor must lie on the ship.");
+        }
+
+        private static bool SamePoint(NavPoint a, NavPoint b) => NavPoint.Distance(a, b) < 0.0001f;
+    }
+
+    /* { 責務: 船定義を船種IDで登録・取得する台帳です。重複と未登録IDを拒否します。 } */
+    public sealed class ShipCatalog
+    {
+        private readonly Dictionary<string, ShipDefinition> ships = new(StringComparer.Ordinal);
+
+        public int Count => ships.Count;
+
+        /* { 処理: 検証済みの定義を登録します。例外: 不正な定義と重複IDを拒否します。 } */
+        public void Register(ShipDefinition definition)
+        {
+            if (definition == null) throw new ArgumentNullException(nameof(definition));
+            definition.Validate();
+            if (!ships.TryAdd(definition.id, definition)) throw new ArgumentException("Duplicate ship id: " + definition.id);
+        }
+
+        /* { 処理: 船種IDから定義を取得します。例外: 未登録IDを拒否します。 } */
+        public ShipDefinition Get(string id)
+        {
+            if (id == null || !ships.TryGetValue(id, out var definition)) throw new ArgumentException("Unknown ship id: " + id);
+            return definition;
+        }
+    }
+
+    /* { 責務: AIに渡す船の既知情報です。自船は全情報、敵船は観測済みの部屋とその間のドアだけを持ちます。 } */
+    public sealed class ShipKnowledge
+    {
+        public string ShipId { get; }
+        public IReadOnlyList<RoomData> Rooms { get; }
+        public IReadOnlyList<DoorData> Doors { get; }
+        // 未観測ならnull。自船は常に値があります。
+        public string CoreRoomId { get; }
+        public NavPoint DirectCannonAnchor { get; }
+        public NavPoint ArcCannonAnchor { get; }
+        public NavPoint BoardingAnchor { get; }
+        public bool IsOwn { get; }
+
+        private ShipKnowledge(string shipId, IReadOnlyList<RoomData> rooms, IReadOnlyList<DoorData> doors, string coreRoomId, ShipDefinition source, bool isOwn)
+        {
+            ShipId = shipId;
+            Rooms = rooms;
+            Doors = doors;
+            CoreRoomId = coreRoomId;
+            DirectCannonAnchor = source.directCannonAnchor;
+            ArcCannonAnchor = source.arcCannonAnchor;
+            BoardingAnchor = source.boardingAnchor;
+            IsOwn = isOwn;
+        }
+
+        /* { 処理: 自船の既知情報（全部屋・全ドア・コア位置）を作ります。 } */
+        public static ShipKnowledge ForOwn(ShipDefinition definition)
+        {
+            if (definition == null) throw new ArgumentNullException(nameof(definition));
+            definition.Validate();
+            return new ShipKnowledge(definition.id, Array.AsReadOnly(definition.map.rooms), Array.AsReadOnly(definition.map.doors), definition.coreRoomId, definition, true);
+        }
+
+        /* {
+            処理: 敵船の既知情報を作ります。外から見えるアンカー（砲台・侵入口）は常に含め、内部の部屋は観測済みIDだけ、ドアは両端が観測済みのものだけ含めます。
+            引数: definitionは敵船定義、observedRoomIdsは観測済みの部屋ID。戻り値: 敵船の既知情報。補足: コアの部屋は観測済みの時だけ明かします。船体HPは含めません。
+        } */
+        public static ShipKnowledge ForEnemy(ShipDefinition definition, IEnumerable<string> observedRoomIds)
+        {
+            if (definition == null) throw new ArgumentNullException(nameof(definition));
+            if (observedRoomIds == null) throw new ArgumentNullException(nameof(observedRoomIds));
+            definition.Validate();
+            var observed = new HashSet<string>(observedRoomIds, StringComparer.Ordinal);
+            var rooms = new List<RoomData>();
+            foreach (var room in definition.map.rooms)
+                if (observed.Contains(room.id)) rooms.Add(room);
+            var doors = new List<DoorData>();
+            foreach (var door in definition.map.doors)
+                if (observed.Contains(door.from) && observed.Contains(door.to)) doors.Add(door);
+            var core = observed.Contains(definition.coreRoomId) ? definition.coreRoomId : null;
+            return new ShipKnowledge(definition.id, rooms.AsReadOnly(), doors.AsReadOnly(), core, definition, false);
+        }
+    }
+}
