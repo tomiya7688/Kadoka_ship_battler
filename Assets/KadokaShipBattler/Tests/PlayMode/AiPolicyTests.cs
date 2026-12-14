@@ -50,6 +50,55 @@ namespace KadokaShipBattler.Tests
             yield return null;
         }
 
+        /* { "責務": "画面経由の固有方針選択を検証します。", "処理": "定義に固有方針と許可一覧を与えて船員を登録し直し、設定・拒否・許可外の理由を確認します。", "引数": [], "戻り値": [] } */
+        [Test]
+        public void PanelSelectsOnlyTheCharactersOwnCustomPolicy()
+        {
+            var provider = ScriptableObject.CreateInstance<ActionWeightProviderAsset>();
+            provider.SetWeights(new[] { new ActionWeightProviderAsset.Entry { action = AiActionType.OperateCannon, weight = 3f } });
+            try
+            {
+                var definition = Actor.GetComponent<CrewMember>().Definition;
+                definition.SetPolicyData(new[] { AiPolicyId.Supply }, new[] { new CharacterCustomPolicy { key = "ace", displayName = "Ace", provider = provider }, new CharacterCustomPolicy { key = "ace", displayName = "Ace again", provider = provider } });
+                LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Duplicate custom policy key ignored"));
+                // 定義データは登録時に読むため、方針状態を作り直して登録します。
+                typeof(CrewPolicyDirector).GetField("state", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(Director, new AiPolicyState());
+                Assert.That(Director.Register(Actor), Is.True);
+                Assert.That(Panel.TrySelectCrew(0), Is.True);
+                Assert.That(Director.GetCustomPolicies(Actor).Count, Is.EqualTo(1));
+                Assert.That(Panel.TrySelectCustomPolicy("ace"), Is.True);
+                Assert.That(Director.GetIndividualPolicyKey(Actor), Is.EqualTo("ace"));
+                Assert.That(Panel.TrySelectCustomPolicy("unknown"), Is.False);
+                Assert.That(Director.GetIndividualPolicyKey(Actor), Is.EqualTo("ace"));
+                Assert.That(Director.GetUnavailableReason(Actor, AiPolicyId.Guard), Is.EqualTo("Policy not allowed for this character"));
+            }
+            finally { Object.DestroyImmediate(provider); }
+        }
+
+        /* { "責務": "戦闘データの固有方針と復帰時間が実戦の船員へ届くことを確認します。", "処理": "加工していない戦闘の砲手で固有方針を選び、補正と復帰時間を調べます。", "引数": [], "戻り値": [] } */
+        [Test]
+        public void BattleDataSuppliesCustomPolicyAndRespawnTime()
+        {
+            var gunner = arena.PlayerCrew[1];
+            var definition = gunner.GetComponent<CrewMember>().Definition;
+            Assert.That(definition.CharacterId, Is.EqualTo("gunner"));
+            Assert.That(definition.RespawnSeconds, Is.EqualTo(10f));
+            Assert.That(Panel.TrySelectCrew(1), Is.True);
+            Assert.That(Panel.TrySelectCustomPolicy("ace-gunner"), Is.True);
+            // 画面の選択印は、この種別とキーの両方で判定します。
+            Assert.That(Director.GetIndividualPolicy(gunner), Is.EqualTo(AiPolicyId.Custom));
+            Assert.That(Director.GetWeight(gunner, AiActionType.OperateCannon, 1f, false), Is.EqualTo(4f).Within(0.001f));
+        }
+
+        /* { "責務": "戦闘データで省略した復帰時間が既定値になることを確認します。", "処理": "項目のないJSONを実行時と同じ方法で読みます。", "引数": [], "戻り値": [] } */
+        [Test]
+        public void OmittedRespawnTimeKeepsDefaultWithUnityJson()
+        {
+            var data = JsonUtility.FromJson<BattleCrewDefinition>("{\"characters\":[{\"id\":\"a\",\"displayName\":\"A\",\"maxHp\":1}]}");
+            Assert.That(data.characters[0].respawnSeconds, Is.EqualTo(10f));
+        }
+
         /* { 処理: 全員が一つのチーム設定を共有し、個人設定は独立することを確認します。 } */
         [Test]
         public void TeamAndIndividualSettingsAreIndependent()

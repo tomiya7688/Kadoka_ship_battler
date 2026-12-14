@@ -37,11 +37,14 @@ namespace KadokaShipBattler.Ships
 
         public bool TryLoadFrom(CrewAmmoInventory inventory)
         {
-            return inventory != null && OwnerShip != null && loadedCharacter == null &&
-                state.TryLoadFrom(inventory.State, OwnerShip.BattleState, inventory.TeamSide);
+            if (inventory == null || OwnerShip == null || loadedCharacter != null) return false;
+            // 装填の判定は、人間操作もAIも共通の行動要求の入口で行います。
+            var crew = inventory.GetComponent<CrewMember>();
+            var actor = new AmmoActor(inventory.TeamSide, crew != null && crew.Can(CharacterCapability.CarryAmmo), inventory.State, crew == null || crew.IsAlive);
+            return AmmoActionProcessor.Execute(AmmoActionRequest.Load(actor, state, OwnerShip.BattleState)).Succeeded;
         }
 
-        /* { 処理: 同じ陣営の生存した船員を、空の砲台へ弾として装填します。戻り値: 装填できたらtrueです。 } */
+        /* { "責務": "船員を弾として装填します。", "処理": "同じ陣営の生存した船員を空の砲台へ入れ、操作を止めて戦闘不能の通知を受けます。", "引数": ["passenger: 装填する船員"], "戻り値": ["装填できたらtrue"] } */
         public bool TryLoadCharacter(CrewMember passenger)
         {
             if (passenger == null || OwnerShip == null || IsLoaded || !passenger.IsAlive || passenger.TeamSide != OwnerShip.TeamSide)
@@ -51,20 +54,29 @@ namespace KadokaShipBattler.Ships
             if (hardness < 1) return false;
             // 砲台の中では行動せず、発射まで待ちます。
             loadedCharacter = passenger;
+            passenger.Downed += ReleasePassenger;
             var controller = passenger.GetComponent<PlayerCrewController>();
             if (controller != null) controller.enabled = false;
             passenger.transform.position = transform.position;
             return true;
         }
 
-        /* { 処理: 装填したキャラクターを敵船へ発射します。戻り値: 発射できたらtrueです。 } */
+        /* { "責務": "装填した船員を敵船へ発射します。", "処理": "敵船が指定された場合だけ砲台から外し、飛翔体にします。", "引数": ["target: 発射先の船"], "戻り値": ["発射できたらtrue"] } */
         private bool FireCharacterAt(ShipController target)
         {
             // 目標がない、または味方の船なら砲台に留めたままにします。
             if (target == null || OwnerShip == null || target.TeamSide == OwnerShip.TeamSide) return false;
             var passenger = loadedCharacter;
-            loadedCharacter = null;
+            ReleasePassenger(passenger);
             return CharacterProjectile.Launch(passenger, transform.position, target, null, trajectoryKind) != null;
+        }
+
+        /* { "責務": "装填した船員を砲台から外します。", "処理": "戦闘不能の通知を解除し、装填中の参照を消します。復帰した船員は装填対象に残りません。", "引数": ["passenger: 外す船員"], "戻り値": [] } */
+        private void ReleasePassenger(CrewMember passenger)
+        {
+            if (passenger == null || passenger != loadedCharacter) return;
+            passenger.Downed -= ReleasePassenger;
+            loadedCharacter = null;
         }
 
         /* { 処理: 装填した弾を敵船へ発射します。通常砲弾は飛翔体になり、着弾したときにだけダメージを与えます。戻り値: 発射できたらtrueです。 } */
@@ -87,6 +99,11 @@ namespace KadokaShipBattler.Ships
             var controller = crew.GetComponent<PlayerCrewController>();
             return inventory != null && !inventory.HasAmmo && controller != null && controller.IsDirectlyControlled && TryLoadCharacter(crew);
         }
-        private void OnDestroy() => state.Clear();
+        /* { "責務": "砲台の破棄時に保持状態を片付けます。", "処理": "装填中の船員の通知を解除し、装填済みの弾を消します。", "引数": [], "戻り値": [] } */
+        private void OnDestroy()
+        {
+            ReleasePassenger(loadedCharacter);
+            state.Clear();
+        }
     }
 }

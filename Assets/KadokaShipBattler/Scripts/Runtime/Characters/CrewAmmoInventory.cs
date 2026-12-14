@@ -39,7 +39,9 @@ namespace KadokaShipBattler.Characters
         {
             if (crewMember == null)
                 crewMember = GetComponent<CrewMember>();
-            return State.TryPickup(ammo, crewMember.Can(CharacterCapability.CarryAmmo));
+            // 拾う判定は、人間操作もAIも共通の行動要求の入口で行います。
+            var actor = new AmmoActor(crewMember.TeamSide, crewMember.Can(CharacterCapability.CarryAmmo), State, crewMember.IsAlive);
+            return AmmoActionProcessor.Execute(AmmoActionRequest.Pickup(actor, ammo)).Succeeded;
         }
 
         public bool CanPickup(IAmmo ammo)

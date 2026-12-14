@@ -11,6 +11,7 @@ namespace KadokaShipBattler.AI
     {
         private CrewPolicyDirector director;
         private int selectedSlot;
+        private Vector2 policyScroll;
         public bool IsOpen { get; set; }
         public PlayerCrewController SelectedCrew => director != null && director.Arena != null &&
             selectedSlot >= 0 && selectedSlot < director.Arena.PlayerCrew.Count ? director.Arena.PlayerCrew[selectedSlot] : null;
@@ -41,6 +42,10 @@ namespace KadokaShipBattler.AI
         public bool TrySelectIndividualPolicy(AiPolicyId policyId) =>
             director != null && director.TrySetIndividualPolicy(SelectedCrew, policyId);
 
+        /* { "責務": "画面からキャラ固有方針を設定します。", "処理": "選択船員へ指定キーの固有方針を設定します。", "引数": ["key: 定義の固有方針キー"], "戻り値": ["設定できたらtrue。定義外・能力不足・戦闘終了はfalse"] } */
+        public bool TrySelectCustomPolicy(string key) =>
+            director != null && director.TrySetCustomPolicy(SelectedCrew, key);
+
         /* { 処理: 開閉ボタンと開いている方針画面を描画します。前提: 戦闘生成前は描画しません。 } */
         private void OnGUI()
         {
@@ -52,7 +57,11 @@ namespace KadokaShipBattler.AI
             GUILayout.BeginArea(new Rect(Mathf.Max(10, Screen.width - width - 10), 50, width, 410), GUI.skin.box);
             DrawTeamPolicies();
             DrawCrewSelection();
+            // 固有方針が増えても枠内に収まるようにします。
+            policyScroll = GUILayout.BeginScrollView(policyScroll);
             DrawIndividualPolicies();
+            DrawCustomPolicies();
+            GUILayout.EndScrollView();
             GUILayout.Label("Applied on the next AI decision.\nDirect control and learned weights are preserved.");
             GUILayout.EndArea();
         }
@@ -103,6 +112,25 @@ namespace KadokaShipBattler.AI
                 if (reason.Length != 0) label += " - " + reason;
                 GUI.enabled = previousEnabled && reason.Length == 0;
                 if (GUILayout.Button(label)) TrySelectIndividualPolicy(profile.Id);
+            }
+            GUI.enabled = previousEnabled;
+        }
+
+        /* { "責務": "選択船員のキャラ固有方針を表示します。", "処理": "定義の固有方針を、選択中の印と拒否理由を付けたボタンで描画します。", "引数": [], "戻り値": [] } */
+        private void DrawCustomPolicies()
+        {
+            var actor = director.Arena.PlayerCrew[selectedSlot];
+            var previousEnabled = GUI.enabled;
+            var currentKey = director.GetIndividualPolicyKey(actor);
+            foreach (var custom in director.GetCustomPolicies(actor))
+            {
+                var reason = director.GetCustomUnavailableReason(actor, custom.Key);
+                // 固有方針のキーが標準方針名と同じでも、標準方針の選択中は印を付けません。
+                var selected = director.GetIndividualPolicy(actor) == AiPolicyId.Custom && currentKey == custom.Key;
+                var label = (selected ? "* " : "") + custom.DisplayName;
+                if (reason.Length != 0) label += " - " + reason;
+                GUI.enabled = previousEnabled && reason.Length == 0;
+                if (GUILayout.Button(label)) TrySelectCustomPolicy(custom.Key);
             }
             GUI.enabled = previousEnabled;
         }

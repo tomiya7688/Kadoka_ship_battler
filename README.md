@@ -135,6 +135,8 @@ EditorまたはDevelopment Buildでは、味方のUtilityAiAgentのInspectorでS
 
 ## CI and verification
 
+検証コマンドと完了条件は[検証手順](Docs/ENGINEERING.md)、確認の記録は[検証の記録](Docs/verification/README.md)、コードと設計書の対応は[対応表](Docs/code-map.md)を参照してください。
+
 通常のGitHub Actionsは `.NET 10` で本番の `BattleModel.cs`、`CrewControlState.cs`、`CrewDefinitions.cs`、`AmmoDeckModel.cs`、`VisionModel.cs`、`NavigationModel.cs`、`UtilityModel.cs` を直接コンパイルし、実際の編成・弾デッキ・部屋マップJSONを読み込んで戦闘・操作切替・重量と保持数・5人編成とHP・デッキ循環・視界・経路探索・AI評価と学習の315項目を検査します。方針の選択と補正、船員間の予約と観測共有も、本番モデルをコンパイルする独立したCIで検査します。Unityのメタデータ・シーン登録・JSONのシーン参照も確認します。
 
 ```powershell

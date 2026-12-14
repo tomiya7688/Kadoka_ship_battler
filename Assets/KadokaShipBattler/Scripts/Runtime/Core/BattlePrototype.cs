@@ -182,7 +182,15 @@ namespace KadokaShipBattler.Core
         {
             if (Input.GetKeyDown(KeyCode.R)) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             TickEnemy(Time.deltaTime);
+            // コアが破壊されたら、以後は誰も復帰しません。
+            if (IsFinished && !respawnClosed)
+            {
+                respawnClosed = true;
+                foreach (var controller in playerCrew) if (controller != null) controller.GetComponent<CrewMember>()?.DisableRespawn();
+                foreach (var member in enemyMembers) if (member != null) member.DisableRespawn();
+            }
         }
+        private bool respawnClosed;
         /* { 処理: 敵の戦術ディレクターを一段階進めます。引数: deltaTimeは有限の正の秒数です。戦闘終了後や無効化中は何もしません。 } */
         public void TickEnemy(float deltaTime)
         {

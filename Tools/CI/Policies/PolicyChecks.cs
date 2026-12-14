@@ -16,6 +16,7 @@ internal static class PolicyChecks
         CheckEmergencies();
         CheckInvalidDefinitions();
         CheckCustomPolicies();
+        CheckAllowedPolicies();
         Console.WriteLine($"{checks} policy checks passed.");
     }
 
@@ -128,6 +129,25 @@ internal static class PolicyChecks
     /* { 処理: 全ての現行方針を選べる試験船員の能力を作ります。 } */
     private static CrewPolicyAbilities Abilities() => new(CharacterCapability.Combat | CharacterCapability.CarryAmmo |
         CharacterCapability.OperateCannon, true, 5, 2, true, false);
+
+    /* { 処理: キャラ定義が許可した標準方針だけが、能力を満たしていても選べることを確認します。 } */
+    private static void CheckAllowedPolicies()
+    {
+        var caps = CharacterCapability.Combat | CharacterCapability.CarryAmmo | CharacterCapability.OperateCannon;
+        var state = new AiPolicyState();
+        // 許可なし（空）は従来どおり、能力条件だけで決まります。
+        Check(state.Register(1, new CrewPolicyAbilities(caps, true, 5, 2, true, false, Array.Empty<AiPolicyId>())), "Unrestricted crew registered");
+        Check(state.TrySetIndividualPolicy(1, AiPolicyId.Guard), "Empty allow list keeps capability-only rules");
+        // Supplyだけを許可した船員は、Combatを満たしていてもGuardを選べません。
+        Check(state.Register(2, new CrewPolicyAbilities(caps, true, 5, 2, true, false, new[] { AiPolicyId.Supply })), "Restricted crew registered");
+        Check(state.GetUnavailableReason(2, AiPolicyId.Guard) == "Policy not allowed for this character", "Capable but not allowed policy is rejected with a reason");
+        Check(!state.TrySetIndividualPolicy(2, AiPolicyId.Guard), "Disallowed policy cannot be selected");
+        Check(state.TrySetIndividualPolicy(2, AiPolicyId.Supply), "Allowed policy can be selected");
+        Check(state.TrySetIndividualPolicy(2, AiPolicyId.Automatic), "Automatic is always available");
+        // 許可されていても、能力が足りなければ解除されません。
+        Check(state.Register(3, new CrewPolicyAbilities(CharacterCapability.None, false, 0, 0, false, false, new[] { AiPolicyId.Guard })), "Weak crew registered");
+        Check(state.GetUnavailableReason(3, AiPolicyId.Guard) == "Required ability missing", "Allowing a policy does not lift capability limits");
+    }
 
     /* { 責務: 検証用のAction Provider。行動ごとの補正値を固定で返します。 } */
     private sealed class FixedProvider : IAiPolicyActionProvider
