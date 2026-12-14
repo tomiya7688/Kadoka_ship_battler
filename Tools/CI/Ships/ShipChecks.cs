@@ -159,6 +159,7 @@ internal static class ShipChecks
         Rejects(() => { var bad = Load<ShipFleetData>("PrototypeShips.json"); bad.ships[0].layoutId = "missing"; bad.BuildCatalog(maps, ammo); }, "Unknown spawn layout rejected");
         Rejects(() => { var bad = Load<ShipFleetData>("PrototypeShips.json"); bad.ships[0].mapType = "missing"; bad.BuildCatalog(maps, ammo); }, "Unknown map type rejected");
         Rejects(() => { var bad = Load<ShipFleetData>("PrototypeShips.json"); bad.ships = Array.Empty<ShipSpec>(); bad.BuildCatalog(maps, ammo); }, "Empty ship list rejected");
+        Rejects(() => { var bad = Load<ShipFleetData>("PrototypeShips.json"); bad.enemyShip = "unregistered"; bad.BuildCatalog(maps, ammo); }, "Unregistered referenced ship id rejected");
         try { fleet.ShipIdFor((TeamSide)99); throw new InvalidOperationException("Expected rejection: unknown side"); }
         catch (ArgumentOutOfRangeException) { Check(true, "Unknown side rejected"); }
         Check(catalog.Get("standard").layout.points.Length > 0, "Own ship knowledge reads the selected definition");
@@ -182,7 +183,14 @@ internal static class ShipChecks
         // 敵船上や橋の上で見た位置は、プレイヤー船の部屋には当たりません。
         var elsewhere = ShipKnowledge.ForEnemySightings(ship, TeamSide.Player, new[] { new NavPoint(2f, 0f), new NavPoint(0f, 0f), new NavPoint(float.NaN, 0f) });
         Check(elsewhere.Rooms.Count == 0 && elsewhere.CoreRoomId == null, "Sightings outside the ship and non-finite points reveal nothing");
+        // 2部屋の共有境界（main/deckのx=0、main/coreのy=1.3）の上の観測は、どちらの部屋も明かしません。
+        var wall = ShipKnowledge.ForEnemySightings(ship, TeamSide.Player, new[] { ShipPlacement.ToWorld(TeamSide.Player, new NavPoint(0f, 0f)), ShipPlacement.ToWorld(TeamSide.Player, new NavPoint(-1.4f, 1.3f)) });
+        Check(wall.Rooms.Count == 0 && wall.Doors.Count == 0 && wall.CoreRoomId == null, "A sighting on a shared wall reveals neither adjacent room");
+        var inside = ShipKnowledge.ForEnemySightings(ship, TeamSide.Player, new[] { mainWorld });
+        Check(inside.Rooms.Count == 1 && inside.Rooms[0].id == "main" && inside.CoreRoomId == null, "A sighting inside a room reveals only that room");
         Check(!seenCore.IsOwn, "Sighting-based knowledge is enemy knowledge");
+        try { ShipPlacement.ToWorld((TeamSide)99, new NavPoint(0, 0)); throw new InvalidOperationException("Expected rejection: invalid side"); }
+        catch (ArgumentOutOfRangeException) { Check(true, "Invalid team side rejected by ship placement"); }
         Rejects(() => ShipKnowledge.ForEnemySightings(ship, TeamSide.Player, null!), "Null sightings rejected");
         Rejects(() => ShipKnowledge.ForEnemySightings(null!, TeamSide.Player, Array.Empty<NavPoint>()), "Null definition rejected for sightings");
     }

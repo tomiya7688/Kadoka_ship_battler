@@ -135,7 +135,7 @@ namespace KadokaShipBattler.Ships
 
         /* {
             責務: 敵船上で実際に見えた位置（ワールド座標）だけを根拠に、敵船の既知情報を作ります。
-            処理: 各位置を船のローカル座標へ直し、その位置を含む部屋を観測済みとして、ForEnemyのフィルタへ渡します。見えていない部屋・ドア・コアは含まれません。
+            処理: 各位置を船のローカル座標へ直し、その位置が内部（境界を除く）にある部屋だけを観測済みとして、ForEnemyのフィルタへ渡します。壁の上の観測は何も明かしません。見えていない部屋・ドア・コアは含まれません。
             引数: definitionは敵船定義、sideはその船の陣営、worldSightingsは船員・コア・弾などを見た位置。戻り値: 敵船の既知情報。
         } */
         public static ShipKnowledge ForEnemySightings(ShipDefinition definition, TeamSide side, IEnumerable<NavPoint> worldSightings)
@@ -148,8 +148,9 @@ namespace KadokaShipBattler.Ships
             {
                 if (!sighting.IsFinite) continue;
                 var local = ShipPlacement.ToLocal(side, sighting);
+                // 境界上の観測は隣の部屋まで明かしてしまうため、部屋の内部（境界を除く）だけを観測済みにします。
                 foreach (var room in definition.map.rooms)
-                    if (room.Contains(local)) observed.Add(room.id);
+                    if (local.x > room.minX && local.x < room.maxX && local.y > room.minY && local.y < room.maxY) observed.Add(room.id);
             }
             return ForEnemy(definition, observed);
         }
@@ -160,13 +161,25 @@ namespace KadokaShipBattler.Ships
     {
         public const float ShipCenterX = 4f;
 
-        /* { 処理: 船のローカル座標をワールド座標へ変換します。引数: sideは船の陣営、localは船ローカルの位置。戻り値: ワールド位置。 } */
-        public static NavPoint ToWorld(TeamSide side, NavPoint local) =>
-            new NavPoint(side == TeamSide.Player ? -ShipCenterX + local.x : ShipCenterX - local.x, local.y);
+        /* { 処理: 船のローカル座標をワールド座標へ変換します。引数: sideはPlayerまたはEnemy、localは船ローカルの位置。戻り値: ワールド位置。例外: 他の陣営値はArgumentOutOfRangeExceptionです。 } */
+        public static NavPoint ToWorld(TeamSide side, NavPoint local)
+        {
+            RequireSide(side);
+            return new NavPoint(side == TeamSide.Player ? -ShipCenterX + local.x : ShipCenterX - local.x, local.y);
+        }
 
-        /* { 処理: ワールド座標を船のローカル座標へ変換します。引数: sideは船の陣営、worldはワールド位置。戻り値: 船ローカルの位置。 } */
-        public static NavPoint ToLocal(TeamSide side, NavPoint world) =>
-            new NavPoint(side == TeamSide.Player ? world.x + ShipCenterX : ShipCenterX - world.x, world.y);
+        /* { 処理: ワールド座標を船のローカル座標へ変換します。引数: sideはPlayerまたはEnemy、worldはワールド位置。戻り値: 船ローカルの位置。例外: 他の陣営値はArgumentOutOfRangeExceptionです。 } */
+        public static NavPoint ToLocal(TeamSide side, NavPoint world)
+        {
+            RequireSide(side);
+            return new NavPoint(side == TeamSide.Player ? world.x + ShipCenterX : ShipCenterX - world.x, world.y);
+        }
+
+        /* { 処理: 陣営値がPlayerまたはEnemyであることを検査します。引数: sideは検査する陣営。戻り値: なし。例外: 他の値はArgumentOutOfRangeExceptionです。 } */
+        private static void RequireSide(TeamSide side)
+        {
+            if (side != TeamSide.Player && side != TeamSide.Enemy) throw new ArgumentOutOfRangeException(nameof(side));
+        }
     }
 
     /* {
@@ -209,25 +222,49 @@ namespace KadokaShipBattler.Ships
             if (ammo == null || ammo.layouts == null) throw new ArgumentException("Ammo layouts are required.");
             if (ships == null || ships.Length == 0) throw new ArgumentException("Ship specs are required.");
             var catalog = new ShipCatalog();
-            foreach (var spec in ships)
+            for (var index = 0; index < ships.Length; index++)
             {
-                if (spec == null) throw new ArgumentException("Null ship spec.");
-                var layout = Array.Find(ammo.layouts, candidate => candidate != null && candidate.id == spec.layoutId)
-                    ?? throw new ArgumentException("Unknown spawn layout: " + spec.layoutId);
-                catalog.Register(new ShipDefinition
+                var spec = ships[index];
+                if (spec == null) throw new ArgumentException($"ships[{index}]: Null ship spec.");
+                try
                 {
-                    id = spec.id,
-                    map = maps.GetType(spec.mapType),
-                    layout = layout,
-                    baseHullHp = spec.baseHullHp,
-                    coreRoomId = spec.coreRoomId,
-                    directCannonAnchor = spec.directCannonAnchor,
-                    arcCannonAnchor = spec.arcCannonAnchor,
-                    boardingAnchor = spec.boardingAnchor,
-                    presentationId = spec.presentationId
-                });
+                    var layout = Array.Find(ammo.layouts, candidate => candidate != null && candidate.id == spec.layoutId)
+                        ?? throw new ArgumentException("Unknown spawn layout: " + spec.layoutId);
+                    // 空ID・重複ID・非有限アンカーはRegister内の検証が拒否し、ここで設定箇所を付けて再送出します。
+                    catalog.Register(new ShipDefinition
+                    {
+                        id = spec.id,
+                        map = maps.GetType(spec.mapType),
+                        layout = layout,
+                        baseHullHp = spec.baseHullHp,
+                        coreRoomId = spec.coreRoomId,
+                        directCannonAnchor = spec.directCannonAnchor,
+                        arcCannonAnchor = spec.arcCannonAnchor,
+                        boardingAnchor = spec.boardingAnchor,
+                        presentationId = spec.presentationId
+                    });
+                }
+                catch (ArgumentException ex)
+                {
+                    throw new ArgumentException($"ships[{index}] (id='{spec.id}'): {ex.Message}", ex);
+                }
             }
+            // 両陣営が参照する船種IDは登録済みでなければなりません。
+            RequireRegistered(catalog, playerShip, nameof(playerShip));
+            RequireRegistered(catalog, enemyShip, nameof(enemyShip));
             return catalog;
+        }
+
+        /* {
+            責務: 陣営が参照する船種IDが台帳に登録済みであることを検査します。
+            処理: IDが空、または未登録なら、設定項目名つきで拒否します。
+            引数: catalogは構築済みの台帳、shipIdは参照されたID、fieldは設定項目名。戻り値: なし。例外: 違反はArgumentExceptionです。
+        } */
+        private static void RequireRegistered(ShipCatalog catalog, string shipId, string field)
+        {
+            if (string.IsNullOrWhiteSpace(shipId)) throw new ArgumentException(field + ": ship id is required.");
+            try { catalog.Get(shipId); }
+            catch (ArgumentException) { throw new ArgumentException(field + ": unregistered ship id '" + shipId + "'."); }
         }
 
         /* { 処理: 陣営が使う船種IDを返します。引数: sideはPlayerまたはEnemy。戻り値: 船種ID。例外: 他の値はArgumentOutOfRangeExceptionです。 } */
