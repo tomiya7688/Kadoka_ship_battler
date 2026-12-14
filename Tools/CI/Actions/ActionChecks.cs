@@ -52,7 +52,11 @@ internal static class ActionChecks
         Check(s.Cannon.LoadedAmmo == ammo && s.Crew.Inventory.Count == 0, "Loaded ammo moves from crew to cannon");
         var fire = Run(AmmoActionRequest.Fire(s.Crew, s.Cannon, s.Own, s.Enemy));
         Check(fire.Succeeded && fire.Launched == ammo, "Fire succeeds and reports the launched ammo");
-        Check(Math.Abs(s.Enemy.CurrentHull - 70f) < 0.001f && ammo.Returns == 1, "Fire damages the hull and returns ammo to deck");
+        // 処理器は弾を取り外すだけで、ダメージと山札返却は着弾側が行います。
+        Check(Math.Abs(s.Enemy.CurrentHull - 100f) < 0.001f && ammo.Returns == 0 && s.Cannon.LoadedAmmo == null, "Fire detaches the ammo without damaging or returning it");
+        s.Enemy.ApplyHullDamage(fire.Launched.Damage);
+        ((ITrackedAmmo)fire.Launched).ReturnToDeck();
+        Check(Math.Abs(s.Enemy.CurrentHull - 70f) < 0.001f && ammo.Returns == 1, "Impact side damages the hull and returns ammo to deck");
         var cancel = new Scene();
         var other = new TestAmmo();
         Run(AmmoActionRequest.Pickup(cancel.Crew, other));
