@@ -135,7 +135,7 @@ namespace KadokaShipBattler.Ships
 
         /* {
             責務: 敵船上で実際に見えた位置（ワールド座標）だけを根拠に、敵船の既知情報を作ります。
-            処理: 各位置を船のローカル座標へ直し、その位置が内部（境界を除く）にある部屋だけを観測済みとして、ForEnemyのフィルタへ渡します。壁の上の観測は何も明かしません。見えていない部屋・ドア・コアは含まれません。
+            処理: 各位置を船のローカル座標へ直し、その位置が内部（境界を除く）にある部屋だけを観測済みとして、ForEnemyのフィルタへ渡します。許容誤差0.001fは、ワールドとローカルの変換の丸め誤差で境界上の点が内部扱いになり、隣の部屋を明かすのを防ぐためです。壁の上の観測は何も明かしません。見えていない部屋・ドア・コアは含まれません。
             引数: definitionは敵船定義、sideはその船の陣営、worldSightingsは船員・コア・弾などを見た位置。戻り値: 敵船の既知情報。
         } */
         public static ShipKnowledge ForEnemySightings(ShipDefinition definition, TeamSide side, IEnumerable<NavPoint> worldSightings)
@@ -149,8 +149,9 @@ namespace KadokaShipBattler.Ships
                 if (!sighting.IsFinite) continue;
                 var local = ShipPlacement.ToLocal(side, sighting);
                 // 境界上の観測は隣の部屋まで明かしてしまうため、部屋の内部（境界を除く）だけを観測済みにします。
+                // 丸め誤差で境界上の点が内部に入らないよう、許容誤差0.001fだけ境界の内側へ寄せて判定します。
                 foreach (var room in definition.map.rooms)
-                    if (local.x > room.minX && local.x < room.maxX && local.y > room.minY && local.y < room.maxY) observed.Add(room.id);
+                    if (local.x > room.minX + 0.001f && local.x < room.maxX - 0.001f && local.y > room.minY + 0.001f && local.y < room.maxY - 0.001f) observed.Add(room.id);
             }
             return ForEnemy(definition, observed);
         }

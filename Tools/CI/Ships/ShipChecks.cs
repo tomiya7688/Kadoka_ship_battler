@@ -186,6 +186,9 @@ internal static class ShipChecks
         // 2部屋の共有境界（main/deckのx=0、main/coreのy=1.3）の上の観測は、どちらの部屋も明かしません。
         var wall = ShipKnowledge.ForEnemySightings(ship, TeamSide.Player, new[] { ShipPlacement.ToWorld(TeamSide.Player, new NavPoint(0f, 0f)), ShipPlacement.ToWorld(TeamSide.Player, new NavPoint(-1.4f, 1.3f)) });
         Check(wall.Rooms.Count == 0 && wall.Doors.Count == 0 && wall.CoreRoomId == null, "A sighting on a shared wall reveals neither adjacent room");
+        // 共有境界から丸め誤差程度（1e-5）だけ部屋の内側にずれた観測でも、隣接部屋は既知になりません。
+        var nearWall = ShipKnowledge.ForEnemySightings(ship, TeamSide.Player, new[] { ShipPlacement.ToWorld(TeamSide.Player, new NavPoint(1e-5f, 0f)), ShipPlacement.ToWorld(TeamSide.Player, new NavPoint(-1e-5f, 0f)), ShipPlacement.ToWorld(TeamSide.Player, new NavPoint(-1.4f, 1.3f + 1e-5f)) });
+        Check(nearWall.Rooms.Count == 0 && nearWall.Doors.Count == 0 && nearWall.CoreRoomId == null, "A sighting a rounding error inside a shared wall reveals no neighbour");
         var inside = ShipKnowledge.ForEnemySightings(ship, TeamSide.Player, new[] { mainWorld });
         Check(inside.Rooms.Count == 1 && inside.Rooms[0].id == "main" && inside.CoreRoomId == null, "A sighting inside a room reveals only that room");
         Check(!seenCore.IsOwn, "Sighting-based knowledge is enemy knowledge");
