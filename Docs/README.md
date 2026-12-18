@@ -14,6 +14,7 @@
 | キャラクターの弾、耐久、弾道 | [CharacterProjectile.md](CharacterProjectile.md) | `Scripts/Runtime/Characters/CharacterProjectileModel.cs`、`Scripts/Runtime/Ammo/ProjectileTrajectory.cs` | `Tools/CI/Projectiles` |
 | 弾薬、特殊効果、組み合わせ | [ProjectileAmmoDesign.md](ProjectileAmmoDesign.md)、[ProjectileClashEffectDesign.md](ProjectileClashEffectDesign.md) | `Scripts/Runtime/Ammo` | `Tools/CI/Projectiles` |
 | 船員のAI全体 | [CrewAiDesign.md](CrewAiDesign.md) | `Scripts/Runtime/AI` | `Tools/CI/Program.cs` |
+| 弾の行動要求（拾う・装填・発射の共通の入口） | [AmmoActionDesign.md](AmmoActionDesign.md) | `Scripts/Runtime/Core/AmmoActions.cs` | `Tools/CI/Actions` |
 | チーム方針・個人方針・固有方針 | [AiPolicies.md](AiPolicies.md) | `Scripts/Runtime/AI/AiPolicy*.cs` | `Tools/CI/Policies` |
 | 作業予約・観測共有 | [CrewCoordination.md](CrewCoordination.md) | `Scripts/Runtime/AI/TaskReservation*.cs`、`SharedObservationBoard.cs` | `Tools/CI/Coordination` |
 | 敵チームの戦術 | [EnemyTactics.md](EnemyTactics.md) | `Scripts/Runtime/AI/EnemyTactical*.cs` | `Tools/CI/Tactics` |
