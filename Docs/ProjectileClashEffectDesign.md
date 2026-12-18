@@ -14,7 +14,7 @@
 
 `TransformOnClashProjectileEffect(tag, queue, factory)` は、指定タグの相手に当たると相手を撃墜し、`factory` が作った `ProjectileSpawnRequest`（発射位置・目標・速度・耐久）を `ProjectileSpawnQueue` に積みます。自分は消耗しません。`factory` が null を返した場合は何も変えず通常の衝突処理に進みます。Unity 側は `Drain()` で要求をまとめて受け取り、実体の弾を作ります（この接続は PlayMode が必要なため未実装）。
 
-未実装: SummonOnHit（船・船員への命中通知が必要）、OnHitCrew・OnExpire、ScriptableObject変換。
+未実装: OnHitCrew（船員への命中通知が必要）、ScriptableObject変換。
 
 ## 飛行の節目で働く効果（ライフサイクル）（最終確認日 2026-12-18）
 
@@ -33,5 +33,11 @@
 - 同じ効果オブジェクトを複数の弾で共有できます。弾ごとの状態は効果に持たせず、弾の状態とタグから読みます。
 
 検証: `Tools/CI/Projectiles/ProjectileLifecycleChecks.cs` が、通知の順序、1回限りの通知、効果内での撃墜、共有、チェーンの登録順、取り付けの拒否を確認します。
+
+### 着弾時の召喚と時間切れ
+
+- `SummonOnLandProjectileEffect(queue, factory)`: 弾が目標へ着地したときだけ、`factory` が着地した弾から作った `ProjectileSpawnRequest` の一覧を、登録順に `ProjectileSpawnQueue` へ積みます。撃墜された弾と、`factory` が null を返した場合は何も積みません。Unity側が `Drain()` で受け取って弾を作ります。
+- `ExpireAfterSecondsProjectileEffect(lifetimeSeconds)`: 飛行秒数が上限以上になった更新で弾を撃墜します。上限は0より大きい有限値です。上限の前に着地した弾は対象外です。
+- `ProjectileLifecycleChain.OnTick` は、途中の効果が弾を撃墜または着地させたら、残りの効果へ OnTick を渡しません。撃墜の通知の後に更新が届かないようにするためです。
 
 未接続: Unity側の `CharacterProjectile` と `AmmoProjectile` はまだ効果を取り付けていません。接続はPlayMode検証が要るため、Unityのライセンス復旧後に行います。

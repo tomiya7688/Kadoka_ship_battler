@@ -19,6 +19,16 @@ internal static partial class ProjectileChecks
         public void OnDestroyed(CharacterProjectileModel self) => Events.Add("destroyed");
     }
 
+    /* { 処理: ライフサイクル効果の全シナリオ（取り付け・撃墜・チェーン・着弾時の召喚・時間切れ）を実行します。 } */
+    private static void LifecycleScenarios()
+    {
+        LifecycleFlightScenarios();
+        LifecycleDestroyScenarios();
+        LifecycleChainScenarios();
+        SummonOnLandScenarios();
+        ExpireScenarios();
+    }
+
     /* { 処理: 取り付けの成功と拒否、着地までの通知の順序、着地後は通知しないことを確認します。 } */
     private static void LifecycleFlightScenarios()
     {

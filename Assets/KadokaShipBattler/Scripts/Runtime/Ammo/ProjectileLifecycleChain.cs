@@ -6,7 +6,7 @@ namespace KadokaShipBattler.Ammo
 {
     /* {
         責務: 複数のライフサイクル効果を登録順に呼び出して、1つの効果として弾へ取り付けられるようにします。
-        前提: 各通知は登録順にすべての効果へ渡します。効果が例外を投げた場合は、以降の効果へは渡さず呼び出し元へ伝えます。
+        前提: 各通知は登録順にすべての効果へ渡します。ただしOnTickは、弾が飛行中でなくなった時点で残りの効果へ渡しません。効果が例外を投げた場合は、以降の効果へは渡さず呼び出し元へ伝えます。
         フィールド: effects=登録順の効果。
         計算量: 通知1回につき登録数に比例します。
     } */
@@ -29,10 +29,14 @@ namespace KadokaShipBattler.Ammo
             foreach (var effect in effects) effect.OnLaunch(self);
         }
 
-        /* { 処理: 登録順にOnTickを渡します。 } */
+        /* { 処理: 登録順にOnTickを渡します。途中の効果が弾を撃墜または着地させたら、残りの効果へは渡しません（撃墜の通知の後にOnTickが届かないようにするためです）。 } */
         public void OnTick(CharacterProjectileModel self, float deltaTime)
         {
-            foreach (var effect in effects) effect.OnTick(self, deltaTime);
+            foreach (var effect in effects)
+            {
+                if (self.Status != ProjectileFlightStatus.Flying) return;
+                effect.OnTick(self, deltaTime);
+            }
         }
 
         /* { 処理: 登録順にOnLandedを渡します。 } */
