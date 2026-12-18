@@ -46,6 +46,7 @@ MonoBehaviour:
   ammoSetup: {fileID: 4900000, guid: 3e5ddcdcfbc247e097992aacdf8a470b, type: 3}
   navigationSetup: {fileID: 4900000, guid: 266cdc220c6947739ee72cc952c37caf, type: 3}
   crewSetup: {fileID: 4900000, guid: 741ba53612c64ce6a9e2d8238190db95, type: 3}
+  shipSetup: {fileID: 4900000, guid: 5b0c9d3a7e2f4d18a6c14f90e3b7a2d5, type: 3}
   m_EditorClassIdentifier:
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

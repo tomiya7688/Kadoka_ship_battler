@@ -15,7 +15,13 @@ namespace KadokaShipBattler.Core
         [SerializeField] private TextAsset crewSetup;
         [SerializeField] private TextAsset ammoSetup;
         [SerializeField] private TextAsset navigationSetup;
+        [SerializeField] private TextAsset shipSetup;
         public BattleNavigation Navigation { get; private set; }
+        public ShipCatalog Ships { get; private set; }
+        public ShipDefinition PlayerDefinition { get; private set; }
+        public ShipDefinition EnemyDefinition { get; private set; }
+        // 敵AIが自船について知っている全部屋・全ドア・コアの部屋です。
+        public ShipKnowledge EnemyOwnKnowledge { get; private set; }
         public BattleCrewDefinition CrewSetup { get; private set; }
         public BattleAmmoDefinition AmmoSetup { get; private set; }
         public AmmoDeckSpawner PlayerAmmo { get; private set; }
@@ -55,7 +61,15 @@ namespace KadokaShipBattler.Core
             if (navigationSetup == null) throw new System.InvalidOperationException("Assign the ship map JSON to BattlePrototype.");
             var maps = JsonUtility.FromJson<BattleMapData>(navigationSetup.text);
             maps.Validate();
-            Navigation = new BattleNavigation(maps, AmmoSetup.playerLayout, AmmoSetup.enemyLayout);
+            if (shipSetup == null) throw new System.InvalidOperationException("Assign the ship definition JSON to BattlePrototype.");
+            var fleet = JsonUtility.FromJson<ShipFleetData>(shipSetup.text);
+            if (fleet == null) throw new System.InvalidOperationException("Invalid ship definition JSON.");
+            // 航路（部屋・ドア）と弾配置は、陣営ごとに選んだ船種定義から取り出します。
+            Ships = fleet.BuildCatalog(maps, AmmoSetup);
+            PlayerDefinition = Ships.Get(fleet.ShipIdFor(TeamSide.Player));
+            EnemyDefinition = Ships.Get(fleet.ShipIdFor(TeamSide.Enemy));
+            EnemyOwnKnowledge = ShipKnowledge.ForOwn(EnemyDefinition);
+            Navigation = new BattleNavigation(maps, PlayerDefinition.map.id, EnemyDefinition.map.id);
             foreach (var type in maps.types)
             {
                 var definition = ScriptableObject.CreateInstance<ShipMapDefinition>();
@@ -83,8 +97,9 @@ namespace KadokaShipBattler.Core
             gameObject.AddComponent<NavigationMapView>().Initialize(Navigation, square);
             CreateCore(PlayerShip, new Vector2(-6, 1.5f));
             EnemyCore = CreateCore(EnemyShip, new Vector2(6, 1.5f));
-            PlayerCannon = CreateCannon(PlayerShip, EnemyShip, new Vector2(-2, 0));
-            EnemyCannon = CreateCannon(EnemyShip, PlayerShip, new Vector2(2, 0));
+            // 砲台の位置は船定義のアンカーから決めます。プレイヤー船は直射、敵船は曲射のアンカーです。
+            PlayerCannon = CreateCannon(PlayerShip, EnemyShip, AnchorWorld(TeamSide.Player, PlayerDefinition.directCannonAnchor));
+            EnemyCannon = CreateCannon(EnemyShip, PlayerShip, AnchorWorld(TeamSide.Enemy, EnemyDefinition.arcCannonAnchor));
             // 自船の砲台は直射、敵船の砲台は山なりにして、2種類の弾道を戦闘に出します。
             PlayerCannon.TrajectoryKind = ProjectileTrajectoryKind.Direct;
             EnemyCannon.TrajectoryKind = ProjectileTrajectoryKind.Arc;
@@ -130,7 +145,7 @@ namespace KadokaShipBattler.Core
             var definition = ScriptableObject.CreateInstance<AmmoDeckDefinition>();
             definition.Initialize(entries);
             definitions.Add(definition);
-            var layout = AmmoSetup.GetLayout(side);
+            var layout = (side == TeamSide.Player ? PlayerDefinition : EnemyDefinition).layout;
             var points = new Vector2[layout.points.Length];
             var center = side == TeamSide.Player ? new Vector2(-4, 0) : new Vector2(4, 0);
             for (var index = 0; index < points.Length; index++)
@@ -161,6 +176,17 @@ namespace KadokaShipBattler.Core
             selectionMarker.SetActive(PlayerController != null);
             if (PlayerController != null) selectionMarker.transform.position = PlayerController.transform.position + Vector3.up * 0.4f;
         }
+
+        /* { 処理: 船定義のアンカー（船ローカル座標）を、その陣営の船のワールド座標へ変換します。引数: sideは船の陣営、anchorは船定義のアンカー。戻り値: ワールド位置。 } */
+        public static Vector2 AnchorWorld(TeamSide side, NavPoint anchor)
+        {
+            var world = ShipPlacement.ToWorld(side, anchor);
+            return new Vector2(world.x, world.y);
+        }
+
+        /* { 処理: 指定陣営の侵入口アンカーのワールド座標を返します。船種が変わっても意味は同じで、位置だけ船定義から決まります。引数: sideは侵入口を持つ船の陣営。戻り値: ワールド位置。 } */
+        public Vector2 BoardingAnchorWorld(TeamSide side) =>
+            AnchorWorld(side, (side == TeamSide.Player ? PlayerDefinition : EnemyDefinition).boardingAnchor);
 
         public bool CanPlayerStand(Vector2 point) => CanCrewStand(TeamSide.Player, point);
         public bool CanCrewStand(TeamSide side, Vector2 point)
