@@ -57,6 +57,7 @@ namespace KadokaShipBattler.Characters
         public float FlightSeconds { get; private set; }
         public ProjectileFlightStatus Status { get; private set; } = ProjectileFlightStatus.Flying;
         private readonly HashSet<string> tags = new();
+        private IProjectileLifecycleEffect lifecycle;
 
         /* { 処理: 発射位置、着弾目標、速度、衝突耐久で飛翔を開始します。例外: 非有限値、速度0以下、耐久1未満を拒否します。 } */
         public CharacterProjectileModel(float startX, float startY, float targetX, float targetY, float speed,
@@ -101,12 +102,15 @@ namespace KadokaShipBattler.Characters
                 Y = targetY;
                 Status = ProjectileFlightStatus.Landed;
                 contacts.Clear();
+                lifecycle?.OnLanded(this);
                 return Status;
             }
             progress += step / trajectory.Length;
             var position = trajectory.PositionAt(progress);
             X = (float)position.X;
             Y = (float)position.Y;
+            // 移動が済んだ後に通知します。通知の中で撃墜されても、戻り値は最新の状態です。
+            lifecycle?.OnTick(this, deltaTime);
             return Status;
         }
 
@@ -142,6 +146,20 @@ namespace KadokaShipBattler.Characters
             return true;
         }
 
+        /* {
+            処理: 飛行の節目で働く効果を弾へ取り付け、OnLaunchを1回呼びます。
+            引数: effectはnull不可。複数の効果はProjectileLifecycleChainにまとめて渡します。
+            例外: nullの効果、取り付け済み、飛行中でない弾、飛行を始めた後の弾を拒否します。
+        } */
+        public void AttachLifecycle(IProjectileLifecycleEffect effect)
+        {
+            if (effect == null) throw new ArgumentNullException(nameof(effect));
+            if (lifecycle != null) throw new InvalidOperationException("Lifecycle effect is already attached.");
+            if (Status != ProjectileFlightStatus.Flying || FlightSeconds > 0) throw new InvalidOperationException("Lifecycle effect must be attached before the flight starts.");
+            lifecycle = effect;
+            effect.OnLaunch(this);
+        }
+
         /* { 処理: 衝突耐久を1減らし、0以下なら撃墜します。戻り値: この呼び出しで撃墜されたらtrueです。 } */
         public bool Hit()
         {
@@ -158,6 +176,7 @@ namespace KadokaShipBattler.Characters
             if (Status != ProjectileFlightStatus.Flying) return;
             Status = ProjectileFlightStatus.Destroyed;
             contacts.Clear();
+            lifecycle?.OnDestroyed(this);
         }
 
         /* {

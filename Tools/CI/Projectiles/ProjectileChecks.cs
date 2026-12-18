@@ -22,6 +22,9 @@ internal static partial class ProjectileChecks
         ReflectLimitScenarios();
         TransformScenarios();
         AreaClearScenarios();
+        LifecycleFlightScenarios();
+        LifecycleDestroyScenarios();
+        LifecycleChainScenarios();
         ScopedScenarios();
         InputScenarios();
         Console.WriteLine($"{checks} projectile checks passed.");

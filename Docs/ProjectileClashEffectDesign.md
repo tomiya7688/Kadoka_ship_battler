@@ -14,4 +14,24 @@
 
 `TransformOnClashProjectileEffect(tag, queue, factory)` は、指定タグの相手に当たると相手を撃墜し、`factory` が作った `ProjectileSpawnRequest`（発射位置・目標・速度・耐久）を `ProjectileSpawnQueue` に積みます。自分は消耗しません。`factory` が null を返した場合は何も変えず通常の衝突処理に進みます。Unity 側は `Drain()` で要求をまとめて受け取り、実体の弾を作ります（この接続は PlayMode が必要なため未実装）。
 
-未実装: SummonOnHit（船・船員への命中通知が必要）、OnLaunch/Tick などのライフサイクル、ScriptableObject変換。
+未実装: SummonOnHit（船・船員への命中通知が必要）、OnHitCrew・OnExpire、ScriptableObject変換。
+
+## 飛行の節目で働く効果（ライフサイクル）（最終確認日 2026-12-18）
+
+背景: Issue #41 は、発射・毎更新・着弾・撃墜といった飛行の節目でも特殊弾が働くことを求めています。衝突を上書きする `IProjectileClashEffect` だけでは、これらの節目に効果を差し込めません。
+
+目的: 弾名による分岐なしに、節目ごとの効果を弾へ取り付けられるようにします。
+
+手段: `IProjectileLifecycleEffect`（`Scripts/Runtime/Ammo/`）が `OnLaunch`・`OnTick`・`OnLanded`・`OnDestroyed` を持ちます。衝突効果とは別のインターフェースで、互いに依存しません。複数の効果は `ProjectileLifecycleChain` に登録順でまとめて渡します。
+
+実行方法: 弾を作った直後、飛行を始める前に `CharacterProjectileModel.AttachLifecycle(effect)` を1回呼びます。
+
+- `OnLaunch` は取り付けの直後に1回呼ばれます。
+- `OnTick` は、飛行中の更新ごとに、移動の後で呼ばれます。着地した更新では呼ばれません。この中で弾を撃墜してもかまいません。
+- `OnLanded` は目標への着地で1回、`OnDestroyed` は撃墜で1回呼ばれます。衝突耐久が尽きた撃墜も、効果による撃墜も含みます。両方が同じ弾で呼ばれることはありません。
+- 取り付けは、null、取り付け済み、飛行中でない弾、飛行を始めた後の弾を拒否します。
+- 同じ効果オブジェクトを複数の弾で共有できます。弾ごとの状態は効果に持たせず、弾の状態とタグから読みます。
+
+検証: `Tools/CI/Projectiles/ProjectileLifecycleChecks.cs` が、通知の順序、1回限りの通知、効果内での撃墜、共有、チェーンの登録順、取り付けの拒否を確認します。
+
+未接続: Unity側の `CharacterProjectile` と `AmmoProjectile` はまだ効果を取り付けていません。接続はPlayMode検証が要るため、Unityのライセンス復旧後に行います。

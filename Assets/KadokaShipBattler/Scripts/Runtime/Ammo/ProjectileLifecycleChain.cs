@@ -1,0 +1,50 @@
+using System;
+using System.Collections.Generic;
+using KadokaShipBattler.Characters;
+
+namespace KadokaShipBattler.Ammo
+{
+    /* {
+        責務: 複数のライフサイクル効果を登録順に呼び出して、1つの効果として弾へ取り付けられるようにします。
+        前提: 各通知は登録順にすべての効果へ渡します。効果が例外を投げた場合は、以降の効果へは渡さず呼び出し元へ伝えます。
+        フィールド: effects=登録順の効果。
+        計算量: 通知1回につき登録数に比例します。
+    } */
+    public sealed class ProjectileLifecycleChain : IProjectileLifecycleEffect
+    {
+        private readonly List<IProjectileLifecycleEffect> effects = new();
+
+        public int Count => effects.Count;
+
+        /* { 処理: 効果を末尾に登録します。引数: effectはnull不可。戻り値: 自身（連結用）。例外: nullを拒否します。 } */
+        public ProjectileLifecycleChain Add(IProjectileLifecycleEffect effect)
+        {
+            effects.Add(effect ?? throw new ArgumentNullException(nameof(effect)));
+            return this;
+        }
+
+        /* { 処理: 登録順にOnLaunchを渡します。 } */
+        public void OnLaunch(CharacterProjectileModel self)
+        {
+            foreach (var effect in effects) effect.OnLaunch(self);
+        }
+
+        /* { 処理: 登録順にOnTickを渡します。 } */
+        public void OnTick(CharacterProjectileModel self, float deltaTime)
+        {
+            foreach (var effect in effects) effect.OnTick(self, deltaTime);
+        }
+
+        /* { 処理: 登録順にOnLandedを渡します。 } */
+        public void OnLanded(CharacterProjectileModel self)
+        {
+            foreach (var effect in effects) effect.OnLanded(self);
+        }
+
+        /* { 処理: 登録順にOnDestroyedを渡します。 } */
+        public void OnDestroyed(CharacterProjectileModel self)
+        {
+            foreach (var effect in effects) effect.OnDestroyed(self);
+        }
+    }
+}
