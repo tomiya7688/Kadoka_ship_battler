@@ -16,11 +16,14 @@ namespace KadokaShipBattler.AI
         private readonly List<VisionObservation> intruders = new();
         private readonly List<VisionObservation> ownAmmo = new();
         private readonly List<VisionObservation> playerAmmo = new();
+        private readonly List<Navigation.NavPoint> playerSightings = new();
 
         public IReadOnlyList<VisionObservation> Intruders => intruders;
         public IReadOnlyList<VisionObservation> OwnAmmo => ownAmmo;
         public IReadOnlyList<VisionObservation> PlayerAmmo => playerAmmo;
         public VisionObservation PlayerCore { get; private set; }
+        // プレイヤー側の船員・コア・弾を実際に見た位置の一覧です。プレイヤー船の内部情報のフィルタ入力に使います。
+        public IReadOnlyList<Navigation.NavPoint> PlayerSightings => playerSightings;
 
         /* { 処理: 敵船員を報告者として登録します。戻り値: 未指定IDや重複はfalseです。 } */
         public bool Register(int reporterId) => board.RegisterReporter(reporterId, TeamSide.Enemy);
@@ -55,11 +58,13 @@ namespace KadokaShipBattler.AI
             intruders.Clear();
             ownAmmo.Clear();
             playerAmmo.Clear();
+            playerSightings.Clear();
             PlayerCore = null;
             var shared = board.GetCurrent(now);
             for (var index = 0; index < shared.Count; index++)
             {
                 var observation = shared[index];
+                if (observation.TeamSide == TeamSide.Player) playerSightings.Add(new Navigation.NavPoint(observation.X, observation.Y));
                 if (observation.Kind == ObservedTargetKind.Crew && IsIntruder(observation, ownShip)) intruders.Add(observation);
                 else if (observation.Kind == ObservedTargetKind.Ammo) AddAmmo(observation);
                 else if (observation.Kind == ObservedTargetKind.Core && observation.TeamSide == TeamSide.Player) PlayerCore = observation;
@@ -76,6 +81,7 @@ namespace KadokaShipBattler.AI
             intruders.Clear();
             ownAmmo.Clear();
             playerAmmo.Clear();
+            playerSightings.Clear();
             PlayerCore = null;
         }
 

@@ -1,0 +1,28 @@
+{
+  "playerShip": "standard",
+  "enemyShip": "cargo",
+  "ships": [
+    {
+      "id": "standard",
+      "mapType": "standard",
+      "layoutId": "standard",
+      "baseHullHp": 100,
+      "coreRoomId": "core",
+      "directCannonAnchor": { "x": 2, "y": 0 },
+      "arcCannonAnchor": { "x": 2, "y": 1 },
+      "boardingAnchor": { "x": -2.5, "y": -1.5 },
+      "presentationId": "standard-art"
+    },
+    {
+      "id": "cargo",
+      "mapType": "cargo",
+      "layoutId": "cargo",
+      "baseHullHp": 100,
+      "coreRoomId": "core",
+      "directCannonAnchor": { "x": 2, "y": -1 },
+      "arcCannonAnchor": { "x": 2, "y": 0 },
+      "boardingAnchor": { "x": -2.5, "y": -1.5 },
+      "presentationId": "cargo-art"
+    }
+  ]
+}

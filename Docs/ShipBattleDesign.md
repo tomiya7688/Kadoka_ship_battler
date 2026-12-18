@@ -178,8 +178,16 @@ ShipDefinition
 - `ShipDefinition`（`Scripts/Runtime/Ships/ShipDefinition.cs`）は、部屋構造・弾出現地点・基本船体HP・コアの部屋・3つのアンカー・見た目IDを持ち、`Validate()` で整合性を検査します。コアの部屋が存在しない、アンカーが船体外または重なる、HPが0以下の定義は拒否します。
 - `ShipCatalog` は検証済みの定義を船種IDで登録・取得します。重複IDと未登録IDは拒否します。
 - `ShipKnowledge` はAIへ渡す既知情報です。自船は全部屋・全ドア・コアの部屋を返します。敵船は、観測済みの部屋と、両端が観測済みのドアだけを返し、コアの部屋は観測済みの時だけ明かします。船体HPは含めません。砲台・侵入口のアンカーは外から見える基準位置として常に含めます。
-- 検証は `Tools/CI/Ships`（`dotnet run --project Tools/CI/Ships/ShipChecks.csproj --configuration Release`）です。
-- 未完了: Unity側で船種を選ぶ配線（`PrototypeNavigation.json` と `AmmoSpawnLayout` を `ShipDefinition` から選択）。Unityのサインイン後に行います。
+- `ShipKnowledge.ForEnemySightings` は、敵船員が実際に見た位置（ワールド座標）を `ShipPlacement` で船ローカルへ直し、その位置を含む部屋だけを観測済みとして `ForEnemy` のフィルタへ渡します。見ていない部屋・ドア・コアは返りません。
+- 検証は `Tools/CI/Ships`（`dotnet run --project Tools/CI/Ships/ShipChecks.csproj --configuration Release`）です。本番JSONから台帳を組み立て、航路・弾配置の選択、アンカー位置、見えた位置によるフィルタを確認します。
+
+### 実行経路の配線
+
+- 船種の選択は `Data/PrototypeShips.json`（`ShipFleetData`）が持ちます。`playerShip` / `enemyShip` が船種IDで、各船種は `mapType`（`PrototypeNavigation.json` の部屋構造）と `layoutId`（`PrototypeAmmo.json` の弾出現地点）を指します。`ShipFleetData.BuildCatalog` が検証済みの `ShipCatalog` を作ります。
+- `BattlePrototype` は台帳から各陣営の `ShipDefinition` を取り出し、`BattleNavigation` の船種マップと弾出現地点（`CreateAmmoSpawner`）を定義から決めます。`PrototypeAmmo.json` の `playerLayout` / `enemyLayout` は旧来の `GetLayout` 用に残してあり、本番データでは船種定義と一致することをCIで確認します。
+- 砲台の位置は定義のアンカーから決めます。プレイヤー船は `directCannonAnchor`、敵船は `arcCannonAnchor` で、侵入口は `BoardingAnchorWorld` で参照します。アンカーの意味は全船種で共通で、船種ごとに変わるのは位置だけです。
+- 敵AIは `EnemyTacticalDirector.OwnShipKnowledge`（自船の全部屋・全ドア・コア）と `PlayerShipKnowledge`（敵船員が見た位置だけを根拠にしたフィルタ経由の情報）から既知マップを取得します。観測位置は `EnemyTeamPerception.PlayerSightings` に集めます。
+- 未配線: 基本船体HP（`baseHullHp`）と見た目ID（`presentationId`）は、定義には持たせていますが、`ShipController` と描画にはまだ反映していません。
 
 ## 部屋と移動
 

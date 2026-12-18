@@ -37,6 +37,16 @@ namespace KadokaShipBattler.AI
         public EnemyTeamPerception Perception => perception;
         public bool IsCannonReady => cannonTimer >= CannonIntervalSeconds;
 
+        /* { 処理: 敵AIが自船について知っている全部屋・全ドア・コアの部屋を返します。戻り値: 自船の既知情報。 } */
+        public Ships.ShipKnowledge OwnShipKnowledge => arena.EnemyOwnKnowledge;
+
+        /* {
+            処理: プレイヤー船の内部情報を、敵船員が実際に見た位置だけを根拠にしたフィルタ経由で返します。見ていない部屋・ドア・コアは含みません。
+            戻り値: プレイヤー船の既知情報。補足: 呼び出しごとに作り直すため、判断の間隔ごとに1回だけ使います。
+        } */
+        public Ships.ShipKnowledge PlayerShipKnowledge =>
+            Ships.ShipKnowledge.ForEnemySightings(arena.PlayerDefinition, TeamSide.Player, perception.PlayerSightings);
+
         /* {
             処理: 敵船員の実行器を接続し、観測の登録と推定器を初期化します。
             引数: battleは同じ戦闘。crewは先頭がリーダーである敵船員で、編成順に役割割り当ての優先度になります。
