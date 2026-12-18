@@ -183,6 +183,7 @@ ShipDefinition
 
 ### 実行経路の配線
 
+- `ShipDefinition.cs` には、`ShipPlacement`（船ローカルとワールドの座標変換、約30行）、`ShipSpec` と `ShipFleetData`（船種のJSONデータと台帳の組み立て）も置いています。どれも船定義の読み込みと既知情報の作成だけに使う小さな従属型で、別ファイルにしても独立して再利用されないためです。いずれかが他の機能から使われるようになったら、型ごとのファイルへ分けます。
 - 船種の選択は `Data/PrototypeShips.json`（`ShipFleetData`）が持ちます。`playerShip` / `enemyShip` が船種IDで、各船種は `mapType`（`PrototypeNavigation.json` の部屋構造）と `layoutId`（`PrototypeAmmo.json` の弾出現地点）を指します。`ShipFleetData.BuildCatalog` が検証済みの `ShipCatalog` を作ります。
 - `BattlePrototype` は台帳から各陣営の `ShipDefinition` を取り出し、`BattleNavigation` の船種マップと弾出現地点（`CreateAmmoSpawner`）を定義から決めます。`PrototypeAmmo.json` の `playerLayout` / `enemyLayout` は旧来の `GetLayout` 用に残してあり、本番データでは船種定義と一致することをCIで確認します。
 - 砲台の位置は定義のアンカーから決めます。プレイヤー船は `directCannonAnchor`、敵船は `arcCannonAnchor` で、侵入口は `BoardingAnchorWorld` で参照します。アンカーの意味は全船種で共通で、船種ごとに変わるのは位置だけです。
