@@ -34,3 +34,7 @@ jobs:
               guids[guid] = meta
           print(f"Checked {len(guids)} Unity asset GUIDs")
           PY
+      - name: Check documents
+        run: |
+          python3 tools/check_docs.py
+          python3 tools/check_links.py
