@@ -34,5 +34,8 @@ namespace KadokaShipBattler.Ammo
         }
 
         public void OnDestroyed(CharacterProjectileModel self) { }
+
+        /* { 処理: 船員への命中では何もしません。 } */
+        public void OnHitCrew(CharacterProjectileModel self) { }
     }
 }

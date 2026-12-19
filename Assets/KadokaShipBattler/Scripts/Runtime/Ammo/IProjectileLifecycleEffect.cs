@@ -20,5 +20,8 @@ namespace KadokaShipBattler.Ammo
 
         /* { 処理: 弾が撃墜されたときに1回呼ばれます。引数: selfは撃墜された弾。補足: 衝突耐久が尽きた場合も、効果による撃墜も含みます。 } */
         void OnDestroyed(CharacterProjectileModel self);
+
+        /* { 処理: 飛行中の弾が船員へ命中したときに呼ばれます。引数: selfは命中した飛行中の弾。補足: 通知だけで、弾の状態は変えません。撃墜するかは呼び出し側が決めます。 } */
+        void OnHitCrew(CharacterProjectileModel self);
     }
 }

@@ -14,7 +14,7 @@
 
 `TransformOnClashProjectileEffect(tag, queue, factory)` は、指定タグの相手に当たると相手を撃墜し、`factory` が作った `ProjectileSpawnRequest`（発射位置・目標・速度・耐久）を `ProjectileSpawnQueue` に積みます。自分は消耗しません。`factory` が null を返した場合は何も変えず通常の衝突処理に進みます。Unity 側は `Drain()` で要求をまとめて受け取り、実体の弾を作ります（この接続は PlayMode が必要なため未実装）。
 
-未実装: OnHitCrew（船員への命中通知が必要）、ScriptableObject変換。
+OnHitCrewは、弾のライフサイクル効果の1つとして `IProjectileLifecycleEffect.OnHitCrew` と `CharacterProjectileModel.NotifyHitCrew()` で実装済みです。弾の状態は変えず、撃墜するかは呼び出し側が決めます。未実装: Unity側の船員命中からの `NotifyHitCrew` 呼び出し（PlayMode が必要）、ScriptableObject変換。
 
 ## 飛行の節目で働く効果（ライフサイクル）（最終確認日 2026-12-18）
 
@@ -22,7 +22,7 @@
 
 目的: 弾名による分岐なしに、節目ごとの効果を弾へ取り付けられるようにします。
 
-手段: `IProjectileLifecycleEffect`（`Scripts/Runtime/Ammo/`）が `OnLaunch`・`OnTick`・`OnLanded`・`OnDestroyed` を持ちます。衝突効果とは別のインターフェースで、互いに依存しません。複数の効果は `ProjectileLifecycleChain` に登録順でまとめて渡します。
+手段: `IProjectileLifecycleEffect`（`Scripts/Runtime/Ammo/`）が `OnLaunch`・`OnTick`・`OnLanded`・`OnDestroyed`・`OnHitCrew` を持ちます。衝突効果とは別のインターフェースで、互いに依存しません。複数の効果は `ProjectileLifecycleChain` に登録順でまとめて渡します。
 
 実行方法: 弾を作った直後、飛行を始める前に `CharacterProjectileModel.AttachLifecycle(effect)` を1回呼びます。
 
