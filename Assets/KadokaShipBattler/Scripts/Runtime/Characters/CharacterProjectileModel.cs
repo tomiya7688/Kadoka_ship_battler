@@ -170,6 +170,16 @@ namespace KadokaShipBattler.Characters
             return true;
         }
 
+        /* {
+            処理: 飛行中の弾が船員へ命中したことを効果へ通知します。弾の状態と耐久は変えません。
+            戻り値: なし。副作用: 取り付け済みの効果のOnHitCrewを1回呼びます。飛行中でない弾では何もしません。
+        } */
+        public void NotifyHitCrew()
+        {
+            if (Status != ProjectileFlightStatus.Flying) return;
+            lifecycle?.OnHitCrew(this);
+        }
+
         /* { 処理: 耐久に関係なく撃墜します。特殊効果の上書き処理から使います。 } */
         public void Destroy()
         {

@@ -51,5 +51,15 @@ namespace KadokaShipBattler.Ammo
         {
             foreach (var effect in effects) effect.OnDestroyed(self);
         }
+
+        /* { 処理: 登録順にOnHitCrewを渡します。途中の効果が弾を撃墜したら、残りの効果へは渡しません。 } */
+        public void OnHitCrew(CharacterProjectileModel self)
+        {
+            foreach (var effect in effects)
+            {
+                if (self.Status != ProjectileFlightStatus.Flying) return;
+                effect.OnHitCrew(self);
+            }
+        }
     }
 }

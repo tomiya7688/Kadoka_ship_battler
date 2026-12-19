@@ -17,6 +17,7 @@ internal static partial class ProjectileChecks
         }
         public void OnLanded(CharacterProjectileModel self) => Events.Add("landed");
         public void OnDestroyed(CharacterProjectileModel self) => Events.Add("destroyed");
+        public void OnHitCrew(CharacterProjectileModel self) => Events.Add("hitcrew");
     }
 
     /* { 処理: ライフサイクル効果の全シナリオ（取り付け・撃墜・チェーン・着弾時の召喚・時間切れ）を実行します。 } */
@@ -25,6 +26,7 @@ internal static partial class ProjectileChecks
         LifecycleFlightScenarios();
         LifecycleDestroyScenarios();
         LifecycleChainScenarios();
+        CrewHitScenarios();
         SummonOnLandScenarios();
         ExpireScenarios();
     }
@@ -55,6 +57,28 @@ internal static partial class ProjectileChecks
         var gone = new CharacterProjectileModel(0, 0, 10, 0, 10, 1);
         gone.Destroy();
         Check(Throws<InvalidOperationException>(() => gone.AttachLifecycle(new LifecycleLog())), "Attach to destroyed shot rejected");
+    }
+
+    /* { 処理: 船員への命中の通知が、飛行中の弾にだけ1回ずつ届き、弾の状態を変えないことを確認します。 } */
+    private static void CrewHitScenarios()
+    {
+        var log = new LifecycleLog();
+        var shot = new CharacterProjectileModel(0, 0, 10, 0, 10, 2);
+        shot.AttachLifecycle(log);
+        shot.NotifyHitCrew();
+        Check(string.Join(",", log.Events) == "launch,hitcrew" && shot.Status == ProjectileFlightStatus.Flying && shot.RemainingHardness == 2,
+            "Crew hit notifies once and keeps the shot flying with its hardness");
+        shot.Destroy();
+        var before = log.Events.Count;
+        shot.NotifyHitCrew();
+        Check(log.Events.Count == before, "Crew hit after destruction is not notified");
+
+        var stop = new LifecycleLog();
+        var chain = new ProjectileLifecycleChain().Add(new ExpireAfterSecondsProjectileEffect(0.1f)).Add(stop);
+        var expiring = new CharacterProjectileModel(0, 0, 10, 0, 10, 1);
+        expiring.AttachLifecycle(chain);
+        expiring.NotifyHitCrew();
+        Check(stop.Events.Contains("hitcrew"), "Crew hit reaches later effects while the shot is flying");
     }
 
     /* { 処理: 衝突耐久が尽きた撃墜と、効果自身による撃墜が、どちらも1回だけ通知されることを確認します。 } */
@@ -107,6 +131,7 @@ internal static partial class ProjectileChecks
         public void OnTick(CharacterProjectileModel self, float deltaTime) => order.Add(name + ":tick");
         public void OnLanded(CharacterProjectileModel self) => order.Add(name + ":landed");
         public void OnDestroyed(CharacterProjectileModel self) => order.Add(name + ":destroyed");
+        public void OnHitCrew(CharacterProjectileModel self) { }
     }
 
     private static bool Throws<TException>(Action action) where TException : Exception
