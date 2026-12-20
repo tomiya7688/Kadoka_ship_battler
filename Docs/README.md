@@ -16,6 +16,8 @@
 | 船員のAI全体 | [CrewAiDesign.md](CrewAiDesign.md) | `Scripts/Runtime/AI` | `Tools/CI/Program.cs` |
 | 弾の行動要求（拾う・装填・発射の共通の入口） | [AmmoActionDesign.md](AmmoActionDesign.md) | `Scripts/Runtime/Core/AmmoActions.cs` | `Tools/CI/Actions` |
 | プレイヤーの操作（移動・攻撃・投げる・ジャンプ・弾を持つ・操作切替） | [PlayerControlDesign.md](PlayerControlDesign.md) | `Scripts/Runtime/Characters/CrewInput.cs` | — |
+| 仲間モンスターの設計（試作の識別子） | [CharacterDesign.md](CharacterDesign.md) | `Data/PrototypeCrew.json` | — |
+| 仲間モンスター100体の一覧（案） | [CharacterRoster.md](CharacterRoster.md) | `Data/PrototypeCrew.json` | — |
 | チーム方針・個人方針・固有方針 | [AiPolicies.md](AiPolicies.md) | `Scripts/Runtime/AI/AiPolicy*.cs` | `Tools/CI/Policies` |
 | 作業予約・観測共有 | [CrewCoordination.md](CrewCoordination.md) | `Scripts/Runtime/AI/TaskReservation*.cs`、`SharedObservationBoard.cs` | `Tools/CI/Coordination` |
 | 敵チームの戦術 | [EnemyTactics.md](EnemyTactics.md) | `Scripts/Runtime/AI/EnemyTactical*.cs` | `Tools/CI/Tactics` |
