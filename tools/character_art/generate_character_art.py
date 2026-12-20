@@ -66,6 +66,22 @@ def inside(shape, u, v):
         mid = 14 < v <= 23 and abs(u - 16) <= 10
         hem = 23 < v <= 28 and abs(u - 16) <= 10 and (int(u) // 4) % 2 == 0
         return head or mid or hem
+    if shape == "pear":
+        top = ((u - 16) / 6) ** 2 + ((v - 12) / 6) ** 2 <= 1
+        bottom = ((u - 16) / 11) ** 2 + ((v - 23) / 8) ** 2 <= 1
+        return top or bottom
+    if shape == "fish":
+        t = abs(u - 15) / 13
+        return t <= 1 and abs(v - 19) <= 7 * (1 - t) ** 0.8 + 0.5
+    if shape == "bell":
+        t = (v - 6) / 22
+        return 0 < t < 1 and abs(u - 16) <= 12 * (t ** 1.4) and v < 27
+    if shape == "cloud":
+        return (((u - 11) / 6) ** 2 + ((v - 19) / 6) ** 2 <= 1 or ((u - 21) / 7) ** 2 + ((v - 17) / 7) ** 2 <= 1
+                or ((u - 16) / 11) ** 2 + ((v - 22) / 5) ** 2 <= 1)
+    if shape == "rtri":
+        t = (v - 6) / 22
+        return 0 < t < 1 and abs(u - 16) <= 12 * t and v > 6 + 22 * 0.1
     if shape == "dome":
         dome = ((u - 16) / 12) ** 2 + ((v - 21) / 9) ** 2 <= 1 and v <= 24
         base = 24 < v <= 26 and abs(u - 16) <= 12
