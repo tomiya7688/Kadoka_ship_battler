@@ -1,21 +1,23 @@
-"""仲間モンスターの参考ドット絵（32x32）を Dot Editor の Artwork API で生成する。
+"""仲間モンスターの参考ドット絵（64x64）を Dot Editor の Artwork API で生成する。
 
 入力: Docs/character_art_spec.tsv（No・形・付属品・体色・模様・目・口のタブ区切り）
-出力: Docs/CharacterArt/NNN.png（32x32 を 128px に拡大）と、確認用の一覧 sheet.png
-使い方: DOT_EDITOR_SRC=/path/to/dot_editor/src python3 tools/character_art/generate_character_art.py
+出力: Docs/CharacterArt/NNN.png（表示は 256px）
+仕様: 形は 32 単位の座標で決め、64 ピクセルに描く（1 単位 = 2 ピクセル）。
+使い方: PIXEL_CLI=<pixel-cli のパス> python3 tools/character_art/generate_character_art.py
 """
 
-import math
+import json
 import os
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "Docs" / "character_art_spec.tsv"
 OUT = ROOT / "Docs" / "CharacterArt"
-SIZE = 32
-EXPORT = 128
-OUTLINE = (34, 34, 52, 255)
+SIZE = 64
+EXPORT = 256
 WHITE = (255, 255, 255, 255)
 DARK = (22, 22, 32, 255)
 GOLD = (245, 197, 66, 255)
@@ -24,253 +26,289 @@ RED = (230, 70, 70, 255)
 BROWN = (139, 90, 43, 255)
 LEAF = (58, 166, 85, 255)
 LIGHT_BLUE = (201, 228, 255, 255)
-BLUE_RING = (120, 170, 230, 255)
+SHADOW = (196, 196, 190, 255)
 
 
-def inside(shape, x, y):
-    """体の形の内側かを返す。引数: shape=形の名前, x/y=ピクセル座標。戻り値: bool。"""
-    px, py = x + 0.5, y + 0.5
+def rgba(color, factor=1.0):
+    """RGB を明るさ倍にして RGBA にする。引数: color=RGB, factor=倍率。戻り値: RGBA。"""
+    return tuple(min(255, int(c * factor)) for c in color) + (255,)
+
+
+def inside(shape, u, v):
+    """32 単位座標 (u, v) が体の形の内側かを返す。引数: shape=形の名前, u/v=32単位の座標。戻り値: bool。"""
     if shape == "blob":
-        return ((px - 16) / 11) ** 2 + ((py - 19) / 10) ** 2 <= 1
+        return ((u - 16) / 11) ** 2 + ((v - 19) / 10) ** 2 <= 1
     if shape == "tall":
-        return ((px - 16) / 8) ** 2 + ((py - 19) / 12) ** 2 <= 1
+        return ((u - 16) / 8) ** 2 + ((v - 19) / 12) ** 2 <= 1
     if shape == "wide":
-        return ((px - 16) / 13) ** 2 + ((py - 19) / 8) ** 2 <= 1
+        return ((u - 16) / 13) ** 2 + ((v - 19) / 8) ** 2 <= 1
     if shape == "long":
-        return ((px - 16) / 14) ** 2 + ((py - 18) / 6) ** 2 <= 1
+        return ((u - 16) / 14) ** 2 + ((v - 18) / 6) ** 2 <= 1
     if shape == "square":
-        return abs(px - 16) <= 10 and abs(py - 19) <= 9 and not (abs(px - 16) > 7.5 and abs(py - 19) > 6.5)
+        return abs(u - 16) <= 10 and abs(v - 19) <= 9 and not (abs(u - 16) > 7.5 and abs(v - 19) > 6.5)
     if shape == "drop":
-        t = (py - 5) / 22
-        return 0 < t < 1 and abs(px - 16) <= 11 * t ** 0.6
+        t = (v - 5) / 22
+        return 0 < t < 1 and abs(u - 16) <= 11 * t ** 0.6
     if shape == "mushroom":
-        cap = ((px - 16) / 13) ** 2 + ((py - 12) / 7) ** 2 <= 1 and py <= 14
-        stem = abs(px - 16) <= 4.5 and 13 <= py <= 27
+        cap = ((u - 16) / 13) ** 2 + ((v - 12) / 7) ** 2 <= 1 and v <= 14
+        stem = abs(u - 16) <= 4.5 and 13 <= v <= 27
         return cap or stem
     if shape == "bird":
-        body = ((px - 15) / 10) ** 2 + ((py - 19) / 7) ** 2 <= 1
-        head = ((px - 22) / 5) ** 2 + ((py - 12) / 5) ** 2 <= 1
+        body = ((u - 15) / 10) ** 2 + ((v - 19) / 7) ** 2 <= 1
+        head = ((u - 22) / 5) ** 2 + ((v - 12) / 5) ** 2 <= 1
         return body or head
     if shape == "quad":
-        body = ((px - 16) / 9) ** 2 + ((py - 17) / 7) ** 2 <= 1
-        legs = 23 <= py <= 28 and (abs(px - 10) <= 1.5 or abs(px - 22) <= 1.5)
+        body = ((u - 16) / 9) ** 2 + ((v - 17) / 7) ** 2 <= 1
+        legs = 23 <= v <= 28 and (abs(u - 10) <= 1.5 or abs(u - 22) <= 1.5)
         return body or legs
     if shape == "ghost":
-        head = ((px - 16) / 10) ** 2 + ((py - 14) / 10) ** 2 <= 1 and py <= 14
-        mid = 14 < py <= 23 and abs(px - 16) <= 10
-        hem = 23 < py <= 28 and abs(px - 16) <= 10 and (x // 4) % 2 == 0
+        head = ((u - 16) / 10) ** 2 + ((v - 14) / 10) ** 2 <= 1 and v <= 14
+        mid = 14 < v <= 23 and abs(u - 16) <= 10
+        hem = 23 < v <= 28 and abs(u - 16) <= 10 and (int(u) // 4) % 2 == 0
         return head or mid or hem
     if shape == "dome":
-        dome = ((px - 16) / 12) ** 2 + ((py - 21) / 9) ** 2 <= 1 and py <= 24
-        base = 24 < py <= 26 and abs(px - 16) <= 12
+        dome = ((u - 16) / 12) ** 2 + ((v - 21) / 9) ** 2 <= 1 and v <= 24
+        base = 24 < v <= 26 and abs(u - 16) <= 12
         return dome or base
     return False
 
 
 def body_pixels(shape):
-    """形の全ピクセルを集める。引数: shape=形の名前。戻り値: (x,y)の集合。"""
-    return {(x, y) for x in range(SIZE) for y in range(SIZE) if inside(shape, x, y)}
+    """64 ピクセルの中で体になる点を集める。引数: shape=形の名前。戻り値: (X,Y)の集合。"""
+    return {(X, Y) for X in range(SIZE) for Y in range(SIZE)
+            if inside(shape, (X + 0.5) / 2, (Y + 0.5) / 2)}
 
 
-def edge_pixels(body, depth=1):
-    """体の外周から depth ピクセル内側までを集める。引数: body=体の集合, depth=幅。戻り値: (x,y)の集合。"""
-    layer = set(body)
-    for _ in range(depth):
-        layer = {p for p in layer if all((p[0] + dx, p[1] + dy) in layer for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
-    return body - layer
+def edge_of(body):
+    """体の外周（外側に接する点）を集める。引数: body=体の集合。戻り値: (X,Y)の集合。"""
+    return {p for p in body if any((p[0] + dx, p[1] + dy) not in body
+                                   for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
 
 
-def shade(color, factor):
-    """色を明るさ factor 倍にする。引数: color=RGB, factor=倍率。戻り値: RGBA。"""
-    return (min(255, int(color[0] * factor)), min(255, int(color[1] * factor)), min(255, int(color[2] * factor)), 255)
-
-
-def volume_colors(body, edge, color):
-    """左上から光が当たるとして、上を明るく・下右を暗くして立体感を出す。引数: body=体の集合, edge=外周の集合, color=体色(RGB)。戻り値: {(x,y): 色}。"""
+def shade_bands(body, color):
+    """左上から光が当たるとして、外周の近くだけ明暗をつける（縁の光と影）。引数: body=体の集合, color=体色(RGB)。戻り値: {(X,Y): RGBA}。"""
+    edge = edge_of(body)
+    inner = body - edge
+    inner_edge = edge_of(inner)
     out = {}
-    for x, y in body:
-        if (x, y) in edge:
+    for X, Y in body:
+        if (X, Y) in edge:
             continue
-        base = shade(color, 1.1 if y < 15 else (0.92 if y > 24 else 1.0))
-        if (x + 1, y) in edge or (x, y + 1) in edge or (x + 1, y + 1) in edge:
-            base = shade(base, 0.78)
-        elif (x - 1, y) in edge or (x, y - 1) in edge:
-            base = shade(base, 1.22)
-        out[(x, y)] = base
+        f = 1.0
+        if (X, Y) in inner_edge:
+            f = 0.88
+        if (X + 1, Y) in edge or (X, Y + 1) in edge or (X + 1, Y + 1) in edge:
+            f = 0.72
+        elif (X - 1, Y) in edge or (X, Y - 1) in edge:
+            f = 1.22
+        out[(X, Y)] = rgba(color, f)
     return out
 
 
 def paint_pattern(pattern, body, color):
-    """体の模様を塗り分ける。引数: pattern=模様名, body=体の集合, color=体色(RGB)。戻り値: {(x,y): 色}。"""
-    dark, light = shade(color, 0.72), shade(color, 1.22)
+    """体の模様を塗り分ける。引数: pattern=模様名, body=体の集合, color=体色(RGB)。戻り値: {(X,Y): RGBA}。"""
+    dark, light = rgba(color, 0.66), rgba(color, 1.25)
     out = {}
     if pattern == "stripes":
-        out = {p: dark for p in body if (p[1] // 3) % 3 == 0}
+        out = {p: dark for p in body if (p[1] // 4) % 4 == 0}
     elif pattern == "belly":
-        out = {p: light for p in body if ((p[0] + 0.5 - 16) / 6) ** 2 + ((p[1] + 0.5 - 23) / 5) ** 2 <= 1}
+        out = {p: light for p in body if ((p[0] + 0.5 - 32) / 12) ** 2 + ((p[1] + 0.5 - 46) / 10) ** 2 <= 1}
     elif pattern == "twotone":
-        out = {p: dark for p in body if p[1] < 19}
+        out = {p: dark for p in body if p[1] < 38}
     elif pattern == "ring":
-        out = {p: dark for p in edge_pixels(body, 2)}
+        out = {p: dark for p in edge_of(body) if p in body}
     elif pattern == "spots":
-        spots = [(11, 14), (21, 15), (16, 22), (10, 22), (22, 23), (16, 12)]
-        for sx, sy in spots:
+        for sx, sy in ((22, 28), (42, 30), (32, 44), (20, 46), (44, 48), (32, 24)):
             for p in body:
-                if (p[0] - sx) ** 2 + (p[1] - sy) ** 2 <= 2.5:
+                if (p[0] - sx) ** 2 + (p[1] - sy) ** 2 <= 5:
                     out[p] = dark
     return out
 
 
-def accessory_pixels(kind, top, color):
-    """付属品のピクセルと色を返す。引数: kind=付属品, top=体の一番上のy, color=体色(RGBA)。戻り値: {(x,y): 色}。"""
+def draw_base(body, color, pattern):
+    """体の本体（外周の線・明暗・模様）を作る。引数: body=体の集合, color=体色(RGB), pattern=模様名。戻り値: {(X,Y): RGBA}。"""
+    edge = edge_of(body)
+    canvas = shade_bands(body, color)
+    canvas.update(paint_pattern(pattern, body, color))
+    for p in edge:
+        canvas[p] = rgba(color, 0.32)
+    return canvas
+
+
+def shadow_pixels(body):
+    """体の下に落ちる影を作る。引数: body=体の集合。戻り値: {(X,Y): RGBA}。"""
+    bottom = max(p[1] for p in body)
+    cx = sum(p[0] for p in body) / len(body)
+    return {(X, Y): SHADOW for X in range(SIZE) for Y in range(bottom + 1, min(SIZE, bottom + 4))
+            if ((X + 0.5 - cx) / 14) ** 2 + ((Y - bottom - 1) / 2) ** 2 <= 1 and (X, Y) not in body}
+
+
+def eye_pixels(style, color):
+    """目を描く。引数: style=目の種類, color=体色(RGB, 白目の周りの線に使う)。戻り値: {(X,Y): RGBA}。"""
     s = {}
-    if kind == "crown":
-        for x in range(11, 22):
-            s[(x, top - 1)] = GOLD
-        for x in (11, 16, 21):
-            s[(x, top - 2)] = GOLD
-            s[(x, top - 3)] = GOLD
-    elif kind == "ears":
-        for base in (9, 22):
-            for k in range(5):
-                half = (4 - k) // 2
-                for x in range(base - half, base + half + 1):
-                    s[(x, top - k)] = color
-    elif kind == "horns":
-        for k in range(6):
-            s[(9 - k // 2, top - k)] = WHITE
-            s[(23 + k // 2, top - k)] = WHITE
-    elif kind == "leaf":
-        for dx in range(-3, 4):
-            for dy in range(-4, 1):
-                if (dx / 3) ** 2 + (dy / 4) ** 2 <= 1:
-                    s[(16 + dx, top - 3 + dy)] = LEAF
-        s[(16, top - 1)] = LEAF
-    elif kind == "hat":
-        for x in range(8, 25):
-            s[(x, top - 1)] = DARK
-        for x in range(11, 22):
-            for y in range(top - 6, top - 1):
-                s[(x, y)] = (59, 59, 79, 255)
-    elif kind == "bag":
-        for x in range(24, 29):
-            for y in range(20, 27):
-                s[(x, y)] = BROWN
-        for y in range(20, 27):
-            s[(26, y)] = (110, 66, 30, 255)
-    elif kind == "wings":
-        for cx in (5, 27):
-            for dx in range(-4, 5):
-                for dy in range(-6, 7):
-                    if (dx / 4) ** 2 + (dy / 6) ** 2 <= 1:
-                        s[(cx + dx, 19 + dy)] = LIGHT_BLUE
-    elif kind == "tail":
-        for p in ((28, 22), (29, 21), (30, 20), (30, 19), (29, 18)):
-            s[p] = color
-    elif kind == "antenna":
-        for y in range(top - 5, top - 1):
-            s[(16, y)] = DARK
-        s[(16, top - 6)] = RED
-    elif kind == "flower":
-        for p in ((15, top - 2), (17, top - 2), (16, top - 3), (16, top - 1)):
-            s[p] = PINK
-        s[(16, top - 2)] = GOLD
-    elif kind == "halo":
-        for dx in range(-6, 7):
-            for dy in range(-2, 3):
-                if (dx / 6) ** 2 + (dy / 2) ** 2 <= 1 and (dx / 4.5) ** 2 + (dy / 1.2) ** 2 > 1:
-                    s[(16 + dx, top - 4 + dy)] = GOLD
-    elif kind == "shell":
-        for p in body_shell(top):
-            s[p] = (100, 80, 60, 255)
-    return s
-
-
-def body_shell(top):
-    """背中の甲羅の範囲を返す。引数: top=体の一番上のy。戻り値: (x,y)の集合。"""
-    return {(x, y) for x in range(SIZE) for y in range(SIZE)
-            if ((x + 0.5 - 16) / 11) ** 2 + ((y + 0.5 - 24) / 6) ** 2 <= 1 and y >= 21}
-
-
-def eye_pixels(style):
-    """目のピクセルを返す。引数: style=目の種類。戻り値: {(x,y): 色}。"""
-    s = {}
-    if style == "dot":
-        for ex in (11, 19):
-            s.update({(ex, 16): DARK, (ex + 1, 16): DARK, (ex, 17): DARK, (ex + 1, 17): DARK})
-    elif style == "big":
-        for ex in (9, 19):
-            for x in range(ex, ex + 4):
-                for y in range(15, 19):
-                    s[(x, y)] = WHITE
-            s.update({(ex + 1, 16): DARK, (ex + 2, 16): DARK, (ex + 1, 17): DARK, (ex + 2, 17): DARK})
-    elif style == "sleepy":
-        for ex in (10, 20):
-            for x in range(ex, ex + 3):
-                s[(x, 17)] = DARK
-    elif style == "cyclops":
-        for x in range(13, 19):
-            for y in range(14, 20):
-                s[(x, y)] = WHITE
-        s.update({(15, 16): DARK, (16, 16): DARK, (15, 17): DARK, (16, 17): DARK})
-    elif style == "angry":
-        for ex in (11, 19):
-            s.update({(ex, 17): DARK, (ex + 1, 17): DARK, (ex, 18): DARK, (ex + 1, 18): DARK})
-        s.update({(9, 14): DARK, (10, 15): DARK, (22, 14): DARK, (21, 15): DARK})
+    for ex in (22, 40):
+        if style == "dot":
+            s.update({(ex + dx, 34 + dy): DARK for dx in (0, 1) for dy in (0, 1, 2)})
+        elif style == "big":
+            s.update({(ex + dx, 32 + dy): WHITE for dx in range(-1, 4) for dy in range(0, 6)})
+            s.update({(ex + dx, 34 + dy): DARK for dx in (0, 1) for dy in (0, 1, 2, 3)})
+            s[(ex - 1, 32)] = DARK
+            s[(ex, 32)] = WHITE
+        elif style == "sleepy":
+            s.update({(ex + dx, 35): DARK for dx in (-1, 0, 1, 2)})
+            s.update({(ex + dx, 36): DARK for dx in (0, 1)})
+        elif style == "angry":
+            s.update({(ex + dx, 33): DARK for dx in (-1, 0, 1, 2)})
+            s.update({(ex + dx, 34 + dy): DARK for dx in (0, 1) for dy in (1, 2)})
+        elif style == "star":
+            s.update({(ex + dx, 34): DARK for dx in (-1, 0, 1, 2)})
+            s.update({(ex, 33 + dy): DARK for dy in (0, 1, 2, 3)})
+            s[(ex + 1, 33)] = WHITE
+        elif style == "wink":
+            if ex == 22:
+                s.update({(ex + dx, 34 + dy): DARK for dx in (0, 1) for dy in (0, 1, 2)})
+            else:
+                s.update({(ex - 1, 36): DARK, (ex, 35): DARK, (ex + 1, 35): DARK, (ex + 2, 36): DARK})
+        elif style == "tear":
+            s.update({(ex + dx, 34 + dy): DARK for dx in (0, 1) for dy in (0, 1, 2)})
+            s.update({(ex, 38): LIGHT_BLUE, (ex, 39): LIGHT_BLUE})
+        elif style == "cyclops":
+            if ex == 22:
+                s.update({(32 + dx, 33 + dy): WHITE for dx in range(-3, 4) for dy in range(0, 7)})
+                s.update({(32 + dx, 35 + dy): DARK for dx in (0, 1) for dy in (0, 1, 2)})
     return s
 
 
 def mouth_pixels(style):
-    """口のピクセルを返す。引数: style=口の種類。戻り値: {(x,y): 色}。"""
+    """口を描く。引数: style=口の種類。戻り値: {(X,Y): RGBA}。"""
+    smile = {(28, 42): DARK, (29, 43): DARK, (30, 44): DARK, (31, 44): DARK,
+             (32, 44): DARK, (33, 44): DARK, (34, 43): DARK, (35, 42): DARK}
     if style == "smile":
-        return {(14, 22): DARK, (15, 23): DARK, (16, 23): DARK, (17, 23): DARK, (18, 22): DARK}
+        return smile
     if style == "open":
-        return {(15, 22): DARK, (16, 22): DARK, (15, 23): DARK, (16, 23): DARK}
+        return {(x, y): DARK for x in range(29, 35) for y in range(42, 47)}
     if style == "cat":
-        return {(14, 22): DARK, (15, 23): DARK, (16, 22): DARK, (17, 23): DARK, (18, 22): DARK}
+        return {(27, 42): DARK, (28, 43): DARK, (29, 44): DARK, (30, 43): DARK, (31, 42): DARK,
+                (32, 43): DARK, (33, 42): DARK, (34, 43): DARK, (35, 44): DARK, (36, 43): DARK, (37, 42): DARK}
     if style == "tongue":
-        m = mouth_pixels("smile")
-        m.update({(16, 24): PINK, (17, 24): PINK})
+        m = dict(smile)
+        m.update({(31, 46): PINK, (32, 46): PINK, (31, 45): PINK, (32, 45): PINK})
         return m
+    if style == "sleepy":
+        return {(x, 44): DARK for x in range(30, 36)}
     return {}
 
 
-def draw_monster(art, row):
-    """1体分の参考絵を描く。引数: art=Artwork, row=仕様の欄（No・形・付属品・体色・模様・目・口）。戻り値: なし。"""
+def accessory_pixels(kind, top, color):
+    """付属品のピクセルを返す。引数: kind=付属品, top=体の一番上のY, color=体色(RGB)。戻り値: {(X,Y): RGBA}。"""
+    s = {}
+    if kind == "crown":
+        s.update({(X, top - 2): GOLD for X in range(22, 43)})
+        s.update({(X, top - 4): GOLD for X in (22, 32, 42)})
+        s.update({(X, top - 3): GOLD for X in (22, 32, 42)})
+    elif kind == "ears":
+        for base in (18, 46):
+            for k in range(8):
+                for X in range(base - (3 - k // 3), base + (3 - k // 3) + 1):
+                    s[(X, top - k)] = rgba(color, 0.9)
+    elif kind == "horns":
+        for k in range(10):
+            s[(18 - k // 2, top - k)] = WHITE
+            s[(46 + k // 2, top - k)] = WHITE
+    elif kind == "leaf":
+        for dx in range(-5, 6):
+            for dy in range(-6, 2):
+                if (dx / 5) ** 2 + ((dy + 2) / 4) ** 2 <= 1:
+                    s[(32 + dx, top - 4 + dy)] = LEAF
+        s[(32, top - 1)] = LEAF
+    elif kind == "hat":
+        s.update({(X, top - 2): DARK for X in range(14, 51)})
+        s.update({(X, y): (59, 59, 79, 255) for X in range(22, 43) for y in range(top - 10, top - 2)})
+    elif kind == "bag":
+        s.update({(X, Y): BROWN for X in range(48, 58) for Y in range(40, 52)})
+        s.update({(56, Y): (110, 66, 30, 255) for Y in range(40, 52)})
+    elif kind == "wings":
+        for cx in (10, 54):
+            for dx in range(-8, 9):
+                for dy in range(-12, 13):
+                    if (dx / 8) ** 2 + (dy / 12) ** 2 <= 1:
+                        s[(cx + dx, 38 + dy)] = LIGHT_BLUE
+    elif kind == "tail":
+        s.update({p: color_rgba(color) for p in ((56, 44), (58, 42), (60, 40), (61, 38), (58, 36), (56, 36))})
+    elif kind == "antenna":
+        s.update({(32, y): DARK for y in range(top - 10, top - 2)})
+        s.update({(X, Y): RED for X in (31, 32) for Y in (top - 12, top - 11)})
+    elif kind == "flower":
+        s.update({(X, Y): PINK for X, Y in ((30, top - 4), (33, top - 4), (32, top - 6), (32, top - 2))})
+        s[(32, top - 4)] = GOLD
+    elif kind == "halo":
+        for dx in range(-12, 13):
+            for dy in range(-4, 5):
+                if (dx / 12) ** 2 + (dy / 4) ** 2 <= 1 and (dx / 9) ** 2 + (dy / 2.4) ** 2 > 1:
+                    s[(32 + dx, top - 8 + dy)] = GOLD
+    elif kind == "shell":
+        s.update({(X, Y): (100, 80, 60, 255) for X in range(SIZE) for Y in range(SIZE)
+                  if ((X + 0.5 - 32) / 22) ** 2 + ((Y + 0.5 - 48) / 12) ** 2 <= 1 and Y >= 42})
+    return s
+
+
+def color_rgba(color):
+    """RGB を RGBA にする。引数: color=RGB。戻り値: RGBA。"""
+    return tuple(color) + (255,)
+
+
+def build_canvas(row):
+    """1体分の描画内容を作る。引数: row=仕様の欄（No・形・付属品・体色・模様・目・口）。戻り値: {(X,Y): RGBA}。"""
     _, shape, acc, hexcolor, pattern, eyes, mouth = row
     color = tuple(int(hexcolor[i:i + 2], 16) for i in (1, 3, 5))
     body = body_pixels(shape)
     if not body:
-        return
+        return {}
     top = min(y for _, y in body)
-    edge = edge_pixels(body, 1)
-    canvas = volume_colors(body, edge, color)
-    canvas.update(paint_pattern(pattern, body, color))
-    canvas.update({p: OUTLINE for p in edge})
-    canvas.update(accessory_pixels(acc, top, (*color, 255)))
-    canvas.update(eye_pixels(eyes))
+    canvas = shadow_pixels(body)
+    canvas.update(draw_base(body, color, pattern))
+    canvas.update(accessory_pixels(acc, top, color))
+    canvas.update(eye_pixels(eyes, color))
     canvas.update(mouth_pixels(mouth))
-    for (x, y), c in canvas.items():
-        if 0 <= x < SIZE and 0 <= y < SIZE:
-            art.paint(x, y, c)
+    return {p: c for p, c in canvas.items() if 0 <= p[0] < SIZE and 0 <= p[1] < SIZE}
+
+
+def batch_json(canvas):
+    """描画内容を pixel-cli の batch apply 用 JSON にする。引数: canvas={(X,Y): RGBA}。戻り値: JSON 文字列。"""
+    ops = [{"op": "pixel.paint", "x": x, "y": y, "color": "#%02X%02X%02X%02X" % c}
+           for (x, y), c in sorted(canvas.items())]
+    return json.dumps({"version": 1, "operations": ops})
+
+
+def run_cli(cli, project, args):
+    """pixel-cli を1回実行する。引数: cli=実行ファイル, project=プロジェクトのパス, args=サブコマンドの引数。戻り値: なし。"""
+    subprocess.run([cli, "--json", "-p", str(project), *args], check=True, capture_output=True)
+
+
+def render_monster(cli, tmp, row):
+    """1体を pixel-cli で描いて PNG にする。引数: cli=実行ファイル, tmp=作業フォルダ, row=仕様の欄。戻り値: なし。"""
+    no = int(row[0])
+    canvas = build_canvas(row)
+    project = tmp / f"{no:03d}.json"
+    batch = tmp / f"{no:03d}_batch.json"
+    batch.write_text(batch_json(canvas), encoding="utf-8")
+    run_cli(cli, project, ["project", "new", "--size", str(SIZE)])
+    run_cli(cli, project, ["batch", "apply", "--file", str(batch)])
+    run_cli(cli, project, ["export", "render", "-o", str(OUT / f"{no:03d}.png"), "--size", str(EXPORT)])
 
 
 def main():
-    """仕様を読み、全体のドット絵を作る。引数: なし。戻り値: 終了コード。"""
-    src = os.environ.get("DOT_EDITOR_SRC")
-    if not src:
-        print("DOT_EDITOR_SRC に dot_editor の src ディレクトリを指定してください", file=sys.stderr)
+    """仕様を読み、pixel-cli で全体のドット絵を作る。引数: なし。戻り値: 終了コード。"""
+    cli = os.environ.get("PIXEL_CLI")
+    if not cli:
+        print("PIXEL_CLI に pixel-cli の実行ファイルを指定してください（dot_editor/rust で cargo build --release -p hyper-dot-cli）", file=sys.stderr)
         return 2
-    sys.path.insert(0, src)
-    from dot_editor_api import Artwork
-
     OUT.mkdir(parents=True, exist_ok=True)
     rows = [line.split("\t") for line in SPEC.read_text(encoding="utf-8").splitlines() if line]
-    for row in rows:
-        art = Artwork.new(SIZE, SIZE)
-        draw_monster(art, row)
-        art.export_png(OUT / f"{int(row[0]):03d}.png", EXPORT)
-    print(f"{len(rows)} 体のドット絵を {OUT} に出力しました")
+    with tempfile.TemporaryDirectory() as tmp:
+        for row in rows:
+            render_monster(cli, Path(tmp), row)
+    print(f"{len(rows)} 体のドット絵（{SIZE}x{SIZE}）を pixel-cli で {OUT} に出力しました")
     return 0
 
 
