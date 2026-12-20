@@ -11,7 +11,7 @@
 ## 現在の仕様
 
 - 要求は `AmmoActionRequest`（`Scripts/Runtime/Core/AmmoActions.cs`）です。型の種類は拾う、装填、発射、取り消しの4つです。人間のUI入力もAIの判断も、同じファクトリで要求を作ります。
-- 要求の入口の判定と状態更新は `AmmoActionProcessor.Execute` が行います。この入口を通る操作は、拾う、装填、発射です。取り消し（`Cancel`）は要求の型と処理を持ちますが、本番コードの呼び出し元はまだありません。能力違反、二重装填、戦闘不能、資源不足、味方撃ち、他陣営の砲台への装填は、理由を付けて拒否します。結果は `AmmoActionResult`（成功、または `AmmoActionFailure`）です。
+- 要求の入口の判定と状態更新は `AmmoActionProcessor.Execute` が行います。この入口を通る操作は、拾う、装填、発射です。取り消し（`Cancel`）は要求の型と処理を持ちますが、本番コードからは呼びません（下の「取り消しの扱い」を参照）。能力違反、二重装填、戦闘不能、資源不足、味方撃ち、他陣営の砲台への装填は、理由を付けて拒否します。結果は `AmmoActionResult`（成功、または `AmmoActionFailure`）です。
 - 状態の所有者は一意です。所持弾は `AmmoActor.Inventory`、装填済みの弾は `CannonState`、船体は `ShipBattleState` が持ちます。拾う操作、装填、発射の更新はプロセッサ経由です。発射は `CannonController.FireAt` が要求を作ります。戦闘不能になった船員が運んでいた弾は `CrewAmmoInventory.ReleaseAll` が山札へ戻します。
 - 検証は `Tools/CI/Actions`（`dotnet run --project Tools/CI/Actions/ActionChecks.csproj --configuration Release`）です。
 - 配線済み: 拾う操作（`CrewAmmoInventory.TryPickup`。AIの `VisionSensor.TryPickupVisible` と人間の拾う操作の両方が通ります）、装填（`CannonController.TryLoadFrom`）、発射（`CannonController.FireAt`）です。
@@ -30,7 +30,7 @@
 - 操作を1つ追加する費用: 発射の配線は3ファイルで済み、AIの制御部品と人間の入力部品は変更していません。
 - 規則の一致: 拾う操作は人間とAIの両方が `CrewAmmoInventory.TryPickup` を通ります。装填と発射は `CannonController` を通ります。
 - テスト範囲: `ActionChecks` が成功と、能力違反、null、重量超過、未所持、二重装填、味方撃ち、他陣営の砲台、取り消しの拒否・成功を、Unityなしで確認します。PlayMode は Unity ライセンスが無効のため、今回の集計では実行していません。
-- 未配線: `Cancel` は本番コードから呼ばれていません。
+- 取り消しの扱い: 人間の操作にも AI の判断にも `Cancel` は設けません。参考にしたスラもり3では、運んだ弾を砲台へ投げ込むことが装填に当たり、途中で手放して取りやめる操作はありません。弾を砲台へ入れる操作は `Load` が担います。`AmmoShotModel.Cancel` は場面の破棄時の後片付けで、プレイヤーの操作ではありません。
 - 注意: `96cfb9d` には意図しない `ProjectSettings` の18ファイルが混ざりましたが、現在の main には残っていません。
 
-判断: 発射まで3ファイルで足りたため、この方式は縦断スライスの範囲で続けられます。次の移行対象は `Cancel` の呼び出し元の配線です。移行範囲を広げる前に、PlayMode の全件実行で振る舞いが変わらないことを確認します。
+判断: 発射まで3ファイルで足りたため、この方式は縦断スライスの範囲で続けられます。`Cancel` の配線は行わないと決めたので、次の移行対象はありません。移行範囲を広げる前に、PlayMode の全件実行で振る舞いが変わらないことを確認します。
