@@ -484,6 +484,7 @@ bool Throws(Action action)
     catch (ArgumentOutOfRangeException) { return true; }
 }
 
+CrewJumpChecks.Run(Check);
 Console.WriteLine($"{checks} gameplay checks passed.");
 sealed record TestAmmo(float Damage, float Weight = 1) : IAmmo;
 sealed class TestCrew(TeamSide side) : IControlledCrew
