@@ -13,6 +13,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from shapes_extra import SHAPES as EXTRA_SHAPES  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "Docs" / "character_art_spec.tsv"
 OUT = ROOT / "Docs" / "CharacterArt"
@@ -36,6 +39,8 @@ def rgba(color, factor=1.0):
 
 def inside(shape, u, v):
     """32 単位座標 (u, v) が体の形の内側かを返す。引数: shape=形の名前, u/v=32単位の座標。戻り値: bool。"""
+    if shape in EXTRA_SHAPES:
+        return EXTRA_SHAPES[shape](u, v)
     if shape == "blob":
         return ((u - 16) / 11) ** 2 + ((v - 19) / 10) ** 2 <= 1
     if shape == "tall":
