@@ -1,14 +1,16 @@
-"""サブエージェント（Agent ツール）の呼び出し回数を、モデル別の上限で強制するフック。
+"""サブエージェント（Agent ツール）の呼び出し割合を、モデル別の上限で強制するフック。
 
-PreToolUse(Agent) で呼ばれ、モデル未指定・fork・上限超過の呼び出しを拒否する。
-上限は CLAUDE.md「サブエージェントのモデル配分」の目安（haiku 70 / sonnet 25 / opus 5）に合わせる。
-集計は transcript_path（このセッションの記録）から数える。
+PreToolUse(Agent) で呼ばれ、モデル未指定・fork・割合の上限超過の呼び出しを拒否する。
+割合の上限は CLAUDE.md「サブエージェントのモデル配分」に合わせる:
+  sonnet ≤ 25%、opus ≤ 5%、haiku ≥ 70%（sonnet と opus が合計 30% 以下なら haiku は自動的に 70% 以上）。
+この呼び出しを加えた後の割合で判定する。集計は transcript_path（このセッションの記録）から数える。
 """
 import json
 import sys
 
-# 1セッションあたりの上限（CLAUDE.md の目安と同じ値）
-LIMITS = {"haiku": 70, "sonnet": 25, "opus": 5}
+# モデル別の割合の上限（全 Agent 呼び出しに占める割合、0〜1）。haiku は下限のため上限は設けない
+MAX_SHARE = {"sonnet": 0.25, "opus": 0.05}
+MODELS = ("haiku", "sonnet", "opus")
 
 
 def count_past_calls(transcript_path):
@@ -17,7 +19,7 @@ def count_past_calls(transcript_path):
     引数: transcript_path（str）。読めない場合は空の集計を返す。
     戻り値: dict（モデル名 → 回数）。
     """
-    counts = {k: 0 for k in LIMITS}
+    counts = {k: 0 for k in MODELS}
     if not transcript_path:
         return counts
     try:
@@ -65,12 +67,15 @@ def main():
     if tool_input.get("subagent_type") == "fork":
         deny("fork はモデルを指定できず、上限の対象外になるため使わない。model を haiku/sonnet/opus のどれかで指定する。")
     model = str(tool_input.get("model") or "").lower()
-    if model not in LIMITS:
+    if model not in MODELS:
         deny("Agent 呼び出しには model（haiku / sonnet / opus）の明示が必要。モデル配分は CLAUDE.md「サブエージェントのモデル配分」。")
-    counts = count_past_calls(data.get("transcript_path"))
-    if counts[model] >= LIMITS[model]:
-        deny(f"{model} の呼び出しが上限（{LIMITS[model]} 回/セッション）に達した。"
-             "直接の1〜2回の操作で済むならサブエージェントを使わず自分で行う。")
+    if model in MAX_SHARE:
+        counts = count_past_calls(data.get("transcript_path"))
+        total = sum(counts.values()) + 1
+        share = (counts[model] + 1) / total
+        if share > MAX_SHARE[model]:
+            deny(f"{model} の割合が上限 {MAX_SHARE[model]:.0%} を超える（この呼び出し後 {share:.0%}）。"
+                 "haiku で足りるか、直接の1〜2回の操作で済むなら自分で行う。")
 
 
 if __name__ == "__main__":
