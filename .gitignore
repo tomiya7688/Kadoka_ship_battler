@@ -37,3 +37,6 @@ sysinfo.txt
 
 # Local review checklist (keep personal review notes out of the repository)
 /レビュー基準.md
+
+# 参考資料（ユーザーが用意した図鑑画像など。コミットしない）
+/reference/
