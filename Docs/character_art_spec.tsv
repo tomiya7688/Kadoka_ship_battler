@@ -3,7 +3,7 @@
 3	blob	horns	#f2efe6	none	dot	smile
 4	bird	wings	#6b8fd6	belly	big	open
 5	blob	ears	#f7f7f7	none	big	cat
-6	mushroom	leaf	#c08a4f	spots	dot	smile
+6	mushroom	shell	#c08a4f	spots	dot	smile
 7	quad	shell	#5fb3c9	twotone	sleepy	smile
 8	bird	antenna	#ffd84a	stripes	angry	open
 9	tall	horns	#9fd8f0	none	sleepy	smile
@@ -14,7 +14,7 @@
 14	square	flower	#e0b458	spots	dot	smile
 15	square	ears	#9a7650	stripes	dot	open
 16	blob	bag	#ff9ec7	spots	big	tongue
-17	dome	none	#c79a6a	ring	dot	smile
+17	dome	shell	#c79a6a	ring	dot	smile
 18	tall	horns	#d9a441	stripes	angry	open
 19	blob	antenna	#6b4a3a	none	dot	smile
 20	mushroom	none	#e8736e	spots	dot	smile
@@ -24,7 +24,7 @@
 24	blob	halo	#f7f48a	none	dot	smile
 25	blob	none	#c98a4a	spots	dot	smile
 26	wide	ears	#5ec46a	belly	big	open
-27	blob	none	#ff9f43	none	cyclops	none
+27	blob	shell	#ff9f43	none	cyclops	none
 28	square	antenna	#b8b0a0	stripes	angry	none
 29	blob	tail	#f6d7a7	twotone	big	smile
 30	quad	antenna	#f8f8f8	spots	sleepy	cat
@@ -49,7 +49,7 @@
 49	square	hat	#f8f8f0	ring	dot	smile
 50	blob	ears	#e6f3ff	none	big	smile
 51	square	crown	#c7ced9	ring	angry	smile
-52	blob	hat	#eaf4ff	none	dot	smile
+52	blob	flower	#eaf4ff	none	dot	smile
 53	blob	halo	#c8f0ff	belly	big	smile
 54	blob	leaf	#ffb347	spots	dot	smile
 55	wide	hat	#4a3f6b	none	sleepy	cat
@@ -68,8 +68,8 @@
 68	blob	tail	#7fc77a	none	dot	smile
 69	bird	wings	#ff7a2e	belly	big	smile
 70	quad	horns	#9c6a3a	stripes	dot	smile
-71	square	none	#7d7d86	ring	angry	open
-72	blob	none	#f2e4b8	spots	dot	smile
+71	square	shell	#7d7d86	ring	angry	open
+72	blob	shell	#f2e4b8	spots	dot	smile
 73	blob	ears	#f5f5f5	belly	big	cat
 74	square	bag	#b07a4a	ring	dot	smile
 75	drop	wings	#e63946	spots	dot	smile
@@ -77,9 +77,9 @@
 77	blob	none	#9a7a4a	stripes	angry	open
 78	long	tail	#7fb3d5	twotone	big	smile
 79	drop	leaf	#f0f0e0	none	dot	smile
-80	square	none	#ff9f7a	ring	dot	smile
+80	square	horns	#ff9f7a	ring	dot	smile
 81	quad	shell	#6d5a3a	ring	sleepy	smile
-82	blob	halo	#ffd700	none	dot	smile
+82	blob	ears	#ffd700	none	dot	smile
 83	drop	horns	#6a7bd6	none	big	smile
 84	blob	none	#d99a45	stripes	dot	open
 85	long	tail	#ff8a50	stripes	dot	smile
@@ -87,13 +87,13 @@
 87	square	antenna	#8d8d9e	ring	dot	open
 88	tall	ears	#f0a060	twotone	big	cat
 89	ghost	flower	#fff4c2	none	big	smile
-90	long	none	#78c850	spots	dot	smile
+90	long	leaf	#78c850	spots	dot	smile
 91	blob	hat	#b5793d	none	dot	smile
 92	tall	ears	#f2c14e	belly	big	open
 93	blob	none	#bfe9f0	twotone	big	smile
 94	square	none	#8b6f3a	stripes	sleepy	smile
 95	long	horns	#cfe8f0	none	big	smile
-96	blob	none	#a8d86b	spots	dot	cat
+96	blob	tail	#a8d86b	spots	dot	cat
 97	tall	hat	#6a4bd6	stripes	dot	smile
 98	wide	none	#8fc4d6	belly	dot	smile
 99	tall	flower	#f0a6c8	none	big	smile
