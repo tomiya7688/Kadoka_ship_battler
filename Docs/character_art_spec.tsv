@@ -20,15 +20,15 @@
 20	crab	none	#8e0401	spots	big	smile
 21	shell	hat	#b4a0bd	ring	dot	cat
 22	crab	leaf	#883d24	stripes	sleepy	none
-23	holed	none	#889fa4	ring	angry	none
+23	holed	none	#7d9397	ring	angry	none
 24	legged	halo	#1eae0f	none	star	sleepy
 25	eared	none	#a26f29	spots	angry	open
 26	legged	ears	#74e19b	belly	big	smile
 27	eared	shell	#fbb544	none	tear	none
 28	stacked	antenna	#aa7968	stripes	cyclops	none
 29	legged	tail	#db0100	twotone	sleepy	cat
-30	tailed	antenna	#cdb4ce	spots	dot	smile
-31	crab	crown	#fff12e	belly	angry	open
+30	tailed	antenna	#dabfdb	spots	dot	smile
+31	crab	crown	#f7ee45	belly	angry	open
 32	stacked	leaf	#fba700	stripes	sleepy	smile
 33	finned	none	#69aa11	twotone	dot	open
 34	stacked	flower	#b73ae4	belly	star	smile
@@ -44,11 +44,11 @@
 44	ghost	shell	#b2e470	stripes	big	smile
 45	winged	none	#ad8844	spots	big	open
 46	winged	bag	#ed0128	none	angry	open
-47	finned	ears	#569cc7	belly	star	cat
+47	finned	ears	#5ca6d4	belly	star	cat
 48	crab	ears	#865f22	spots	dot	tongue
 49	stacked	hat	#a48999	ring	sleepy	smile
 50	eared	horns	#f1dae6	none	star	sleepy
-51	eared	crown	#bccfba	ring	angry	cat
+51	eared	crown	#a9cfa5	ring	angry	cat
 52	finned	flower	#fcfcfb	none	tear	smile
 53	shell	horns	#0f5390	belly	star	smile
 54	finned	halo	#c27105	spots	wink	tongue
@@ -62,7 +62,7 @@
 62	crab	tail	#097207	belly	angry	cat
 63	holed	hat	#0be233	spots	dot	none
 64	stacked	none	#86c04b	ring	star	smile
-65	shell	tail	#e8db49	spots	big	tongue
+65	shell	tail	#dbd15b	spots	big	tongue
 66	crab	hat	#ff7e33	stripes	wink	cat
 67	legged	bag	#0fb962	stripes	angry	open
 68	winged	tail	#407797	none	big	smile
@@ -82,7 +82,7 @@
 82	winged	ears	#6c614a	none	dot	open
 83	legged	horns	#d82db0	none	star	sleepy
 84	shell	halo	#de963e	stripes	dot	open
-85	dome	tail	#ceb802	stripes	star	smile
+85	dome	tail	#b4a102	stripes	star	smile
 86	eared	ears	#53af7d	belly	wink	cat
 87	holed	crown	#44514d	ring	big	smile
 88	stacked	ears	#d69314	twotone	wink	cat
@@ -96,5 +96,5 @@
 96	stacked	tail	#0e7e43	spots	big	cat
 97	shell	leaf	#51209c	stripes	big	open
 98	crab	flower	#377ff2	belly	tear	smile
-99	square	flower	#e62b18	none	cyclops	open
+99	square	flower	#cc392a	none	cyclops	open
 100	finned	bag	#467807	spots	sleepy	none
