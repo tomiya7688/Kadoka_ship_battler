@@ -20,7 +20,10 @@ HEADER = """# 仲間モンスター名簿
 
 ## 注意
 
-- 画像は参考です。手描きの個別デザインではなく、番号から決まる乱数で形・付属品・色・目を選んでいます。
+- 画像は参考です。手描きの個別デザインではなく、形・付属品・色・目・口は `Docs/character_art_spec.tsv` で決めています。
+- 目と口は生態（`Docs/character_roster.tsv` の4列目）の語から選んでいます。
+- 形と付属品の組は重複させません。色は色相グループで割り当て、隣り合う色の距離を確保しています。
+- 生態の持ち物（10体）は付属品に反映しています。
 - 生成手順は `tools/character_art/generate_character_art.py`、名簿の文書化は `tools/character_art/build_roster_doc.py` です。
 - 名簿の正本は `Docs/character_roster.tsv` です。ここを直して、2つのスクリプトを実行します。
 

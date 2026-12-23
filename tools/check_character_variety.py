@@ -20,7 +20,8 @@ COUNT = 100
 SPEC_COLS = 7
 ROSTER_COLS = 4
 COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
-MIN_COLOR_DIST = 60.0
+MIN_DELTA_E = 10.0
+TOP_CLOSE = 5
 MAX_WHITE = 3
 MAX_BLACK = 3
 MIN_SHAPES = 12
@@ -99,22 +100,68 @@ def check_color_duplicates(parsed):
     ]
 
 
-# {"責務": "全ての色の組について RGB のユークリッド距離が下限以上かを検査する", "引数": "parsed: (No, 色コード, RGB) のリスト", "戻り値": "違反メッセージのリスト（距離が下限未満の組を全て列挙）"}
-def check_color_distance(parsed):
-    problems = []
-    for (na, ca, ra), (nb, cb, rb) in itertools.combinations(parsed, 2):
-        dist = math.dist(ra, rb)
-        if dist < MIN_COLOR_DIST:
-            problems.append(
-                f"[色] No {na}({ca}) と No {nb}({cb}) の距離 {dist:.1f} < {MIN_COLOR_DIST:g}"
-            )
-    return problems
+# {"責務": "sRGB の1成分（0〜255）を線形化する（ガンマ補正の逆変換）", "引数": "c: 0〜255 の整数", "戻り値": "0〜1 の線形値"}
+def srgb_to_linear(c):
+    v = c / 255
+    if v <= 0.04045:
+        return v / 12.92
+    return ((v + 0.055) / 1.055) ** 2.4
 
 
-# {"責務": "色の組のうち最小のユークリッド距離を求める（報告用）", "引数": "parsed: (No, 色コード, RGB) のリスト", "戻り値": "最小距離。組が2つ未満なら None"}
-def min_color_distance(parsed):
-    dists = [math.dist(ra, rb) for (_, _, ra), (_, _, rb) in itertools.combinations(parsed, 2)]
-    return min(dists) if dists else None
+# {"責務": "Lab 変換の非線形関数 f を求める", "引数": "t: 白色点で正規化した XYZ の成分", "戻り値": "f(t) の値"}
+def lab_f(t):
+    # CIE の定義どおり、閾値 (6/29)^3 未満は直線部で近似する
+    delta = 6 / 29
+    if t > delta ** 3:
+        return t ** (1 / 3)
+    return t / (3 * delta ** 2) + 4 / 29
+
+
+# {"責務": "sRGB の色を CIE Lab（D65 基準白）に変換する", "引数": "rgb: (R, G, B) の 0〜255 の整数タプル", "戻り値": "(L, a, b) のタプル"}
+def rgb_to_lab(rgb):
+    r, g, b = (srgb_to_linear(c) for c in rgb)
+    # sRGB（D65）の線形 RGB から XYZ への行列
+    x = 0.4124564 * r + 0.3575761 * g + 0.1804375 * b
+    y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b
+    z = 0.0193339 * r + 0.1191920 * g + 0.9503041 * b
+    # D65 の白色点（0.95047, 1.0, 1.08883）で正規化してから Lab に変換する
+    fx, fy, fz = (lab_f(t / w) for t, w in ((x, 0.95047), (y, 1.0), (z, 1.08883)))
+    return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
+
+
+# {"責務": "2つの Lab 色の色差 ΔE76（Lab 空間のユークリッド距離）を求める", "引数": "lab1, lab2: (L, a, b) のタプル", "戻り値": "色差 ΔE76"}
+def delta_e76(lab1, lab2):
+    return math.dist(lab1, lab2)
+
+
+# {"責務": "色の一覧に Lab 値を付け、色差の計算に使える形にする", "引数": "parsed: (No, 色コード, RGB) のリスト", "戻り値": "(No, 色コード, Lab) のリスト"}
+def to_lab(parsed):
+    return [(no, color, rgb_to_lab(rgb)) for no, color, rgb in parsed]
+
+
+# {"責務": "全ての色の組について ΔE76 を求め、小さい順に並べる", "引数": "parsed: (No, 色コード, RGB) のリスト", "戻り値": "(ΔE76, No A, 色A, No B, 色B) のリスト（ΔE76 の小さい順）。組が2つ未満なら空リスト"}
+def color_pairs(parsed):
+    labs = to_lab(parsed)
+    pairs = [
+        (delta_e76(la, lb), na, ca, nb, cb)
+        for (na, ca, la), (nb, cb, lb) in itertools.combinations(labs, 2)
+    ]
+    pairs.sort()
+    return pairs
+
+
+# {"責務": "ΔE76 が下限未満の組を、件数・最小値・最も近い組の上位数件を並べた1件の要約にまとめる", "引数": "pairs: color_pairs の結果（ΔE76 の小さい順）", "戻り値": "違反メッセージのリスト（違反が無ければ空リスト）。要約は1件の複数行文字列"}
+def check_color_distance(pairs):
+    bad = [p for p in pairs if p[0] < MIN_DELTA_E]
+    if not bad:
+        return []
+    lines = [
+        f"[色] ΔE76 < {MIN_DELTA_E:g} の組: {len(bad)} 組（全 {len(pairs)} 組中）、最小 {bad[0][0]:.1f}",
+        f"  最も近い組（上位 {min(TOP_CLOSE, len(bad))} 件）:",
+    ]
+    for de, na, ca, nb, cb in bad[:TOP_CLOSE]:
+        lines.append(f"    No {na}({ca}) と No {nb}({cb}): ΔE76 {de:.1f}")
+    return ["\n".join(lines)]
 
 
 # {"責務": "白系（V≥0.9 かつ S≤0.15）と黒系（V≤0.2）の体数が上限以内かを検査する", "引数": "parsed: (No, 色コード, RGB) のリスト", "戻り値": "違反メッセージのリスト"}
@@ -176,21 +223,21 @@ def main():
     spec_ok = valid_rows(spec, SPEC_COLS)
     roster_ok = valid_rows(roster, ROSTER_COLS)
     parsed, color_format_problems = parse_colors(spec_ok)
+    pairs = color_pairs(parsed)
     problems = (
         check_format(spec, SPEC_COLS, "spec")
         + check_format(roster, ROSTER_COLS, "roster")
         + check_shape_accessory(spec_ok)
         + color_format_problems
         + check_color_duplicates(parsed)
-        + check_color_distance(parsed)
+        + check_color_distance(pairs)
         + check_tones(parsed)
         + check_variety(spec_ok)
         + check_roster(roster_ok)
     )
-    dist = min_color_distance(parsed)
-    dist_text = "n/a" if dist is None else f"{dist:.1f}"
+    dist_text = "n/a" if not pairs else f"{pairs[0][0]:.1f}"
     print(f"参考: 形 {len({r[SHAPE] for r in spec_ok})} 種 / 目 {len({r[EYES] for r in spec_ok})} 種 / "
-          f"口 {len({r[MOUTH] for r in spec_ok})} 種 / 色の最小距離 {dist_text}")
+          f"口 {len({r[MOUTH] for r in spec_ok})} 種 / 色の最小 ΔE76 {dist_text}")
     if problems:
         print(f"違反 {len(problems)} 件:")
         for msg in problems:
