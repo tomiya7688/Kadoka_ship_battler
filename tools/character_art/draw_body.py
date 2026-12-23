@@ -1,0 +1,78 @@
+"""体の本体・模様・影を描く部品。generate_character_art.py の build_canvas から使う。"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from art_common import SHADOW, SIZE, rgba  # noqa: E402
+from draw_shape import inside  # noqa: E402
+
+
+def body_pixels(shape):
+    """64 ピクセルの中で体になる点を集める。引数: shape=形の名前。戻り値: (X,Y)の集合。"""
+    return {(X, Y) for X in range(SIZE) for Y in range(SIZE)
+            if inside(shape, (X + 0.5) / 2, (Y + 0.5) / 2)}
+
+
+def edge_of(body):
+    """体の外周（外側に接する点）を集める。引数: body=体の集合。戻り値: (X,Y)の集合。"""
+    return {p for p in body if any((p[0] + dx, p[1] + dy) not in body
+                                   for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+
+
+def shade_bands(body, color):
+    """左上から光が当たるとして、外周の近くだけ明暗をつける（縁の光と影）。引数: body=体の集合, color=体色(RGB)。戻り値: {(X,Y): RGBA}。"""
+    edge = edge_of(body)
+    inner = body - edge
+    inner_edge = edge_of(inner)
+    out = {}
+    for X, Y in body:
+        if (X, Y) in edge:
+            continue
+        f = 1.0
+        if (X, Y) in inner_edge:
+            f = 0.88
+        if (X + 1, Y) in edge or (X, Y + 1) in edge or (X + 1, Y + 1) in edge:
+            f = 0.72
+        elif (X - 1, Y) in edge or (X, Y - 1) in edge:
+            f = 1.22
+        out[(X, Y)] = rgba(color, f)
+    return out
+
+
+def paint_pattern(pattern, body, color):
+    """体の模様を塗り分ける。引数: pattern=模様名, body=体の集合, color=体色(RGB)。戻り値: {(X,Y): RGBA}。"""
+    dark, light = rgba(color, 0.66), rgba(color, 1.25)
+    out = {}
+    if pattern == "stripes":
+        out = {p: dark for p in body if (p[1] // 4) % 4 == 0}
+    elif pattern == "belly":
+        out = {p: light for p in body if ((p[0] + 0.5 - 32) / 12) ** 2 + ((p[1] + 0.5 - 46) / 10) ** 2 <= 1}
+    elif pattern == "twotone":
+        out = {p: dark for p in body if p[1] < 38}
+    elif pattern == "ring":
+        out = {p: dark for p in edge_of(body) if p in body}
+    elif pattern == "spots":
+        for sx, sy in ((22, 28), (42, 30), (32, 44), (20, 46), (44, 48), (32, 24)):
+            for p in body:
+                if (p[0] - sx) ** 2 + (p[1] - sy) ** 2 <= 5:
+                    out[p] = dark
+    return out
+
+
+def draw_base(body, color, pattern):
+    """体の本体（外周の線・明暗・模様）を作る。引数: body=体の集合, color=体色(RGB), pattern=模様名。戻り値: {(X,Y): RGBA}。"""
+    edge = edge_of(body)
+    canvas = shade_bands(body, color)
+    canvas.update(paint_pattern(pattern, body, color))
+    for p in edge:
+        canvas[p] = rgba(color, 0.32)
+    return canvas
+
+
+def shadow_pixels(body):
+    """体の下に落ちる影を作る。引数: body=体の集合。戻り値: {(X,Y): RGBA}。"""
+    bottom = max(p[1] for p in body)
+    cx = sum(p[0] for p in body) / len(body)
+    return {(X, Y): SHADOW for X in range(SIZE) for Y in range(bottom + 1, min(SIZE, bottom + 4))
+            if ((X + 0.5 - cx) / 14) ** 2 + ((Y - bottom - 1) / 2) ** 2 <= 1 and (X, Y) not in body}
