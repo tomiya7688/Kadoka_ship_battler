@@ -39,3 +39,5 @@ jobs:
           python3 tools/check_docs.py
           python3 tools/check_links.py
           python3 tools/check_devtools_separation.py
+      - name: Check character variety
+        run: python3 -I tools/check_character_variety.py
