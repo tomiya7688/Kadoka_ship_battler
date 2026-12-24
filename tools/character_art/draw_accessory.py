@@ -16,33 +16,42 @@ def _crown(top, color):
     return s
 
 
-# {"責務": "体の両側に立つ耳を描く。", "引数": "top: 体の一番上のY, color: 体色(RGB)", "戻り値": "{(X,Y): RGBA}"}
+# {"責務": "体の両側に立つ耳を描く。外側は体色、内側は暗い体色の三角（ネコ耳風）にする。", "引数": "top: 体の一番上のY, color: 体色(RGB)", "戻り値": "{(X,Y): RGBA}"}
 def _ears(top, color):
     s = {}
     for base in (18, 46):
         for k in range(8):
             for X in range(base - (3 - k // 3), base + (3 - k // 3) + 1):
                 s[(X, top - k)] = rgba(color, 0.9)
+        # 内側の三角（頂点から下へ広がる）。耳の根元の一段目は外側のまま残す。
+        for k in range(1, 6):
+            half = min(1, k // 3)
+            for X in range(base - half, base + half + 1):
+                s[(X, top - k)] = rgba(color, 0.55)
     return s
 
 
-# {"責務": "体の上に白い角を2本描く。", "引数": "top: 体の一番上のY, color: 体色(RGB)", "戻り値": "{(X,Y): RGBA}"}
+# {"責務": "体の上に白い角を2本描く。角は根元から上へ伸び、先で外側へ反り返る。", "引数": "top: 体の一番上のY, color: 体色(RGB)", "戻り値": "{(X,Y): RGBA}"}
 def _horns(top, color):
     s = {}
     for k in range(10):
-        s[(18 - k // 2, top - k)] = WHITE
-        s[(46 + k // 2, top - k)] = WHITE
+        bend = k // 2 + (1 if k >= 7 else 0)
+        s[(18 - bend, top - k)] = WHITE
+        s[(46 + bend, top - k)] = WHITE
     return s
 
 
-# {"責務": "頭の上の葉っぱを描く。", "引数": "top: 体の一番上のY, color: 体色(RGB)", "戻り値": "{(X,Y): RGBA}"}
+# {"責務": "頭の上の葉っぱを描く。楕円を右へ傾け、葉脈を一本入れる。", "引数": "top: 体の一番上のY, color: 体色(RGB)", "戻り値": "{(X,Y): RGBA}"}
 def _leaf(top, color):
     s = {}
     for dx in range(-5, 6):
         for dy in range(-6, 2):
             if (dx / 5) ** 2 + ((dy + 2) / 4) ** 2 <= 1:
-                s[(32 + dx, top - 4 + dy)] = LEAF
+                lean = (dy + 2) // 3
+                s[(32 + dx + lean, top - 4 + dy)] = LEAF
     s[(32, top - 1)] = LEAF
+    for k in range(-3, 2):
+        s[(32 + (k + 1) // 2, top - 4 + k)] = rgba(LEAF[:3], 0.6)
     return s
 
 
