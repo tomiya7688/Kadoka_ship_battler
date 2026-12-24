@@ -70,9 +70,37 @@ def draw_base(body, color, pattern):
     return canvas
 
 
+def shadow_geometry(body):
+    """体の外形から影の中心・横半径・厚みを決める。引数: body=体の集合。戻り値: (cx, half, depth)。"""
+    xs = [p[0] for p in body]
+    width = max(xs) - min(xs) + 1
+    cx = (max(xs) + min(xs) + 1) / 2  # 体の横幅の中心（ピクセル境界の座標）
+    half = width / 2 + 2              # 体より少し広い楕円にする
+    depth = 3 if width >= 36 else 2   # 横に広い体ほど影を厚くする
+    return cx, half, depth
+
+
+def column_bottoms(body):
+    """各列の体の最下端 Y を集める。引数: body=体の集合。戻り値: {X: 最下端Y}。"""
+    out = {}
+    for X, Y in body:
+        out[X] = max(out.get(X, Y), Y)
+    return out
+
+
 def shadow_pixels(body):
-    """体の下に落ちる影を作る。引数: body=体の集合。戻り値: {(X,Y): RGBA}。"""
-    bottom = max(p[1] for p in body)
-    cx = sum(p[0] for p in body) / len(body)
-    return {(X, Y): SHADOW for X in range(SIZE) for Y in range(bottom + 1, min(SIZE, bottom + 4))
-            if ((X + 0.5 - cx) / 14) ** 2 + ((Y - bottom - 1) / 2) ** 2 <= 1 and (X, Y) not in body}
+    """体の下端の形に沿った楕円の影を作る。引数: body=体の集合。戻り値: {(X,Y): RGBA}。"""
+    cx, half, depth = shadow_geometry(body)
+    bottoms = column_bottoms(body)
+    x_min, x_max = min(bottoms), max(bottoms)
+    out = {}
+    for X in range(SIZE):
+        # 体の外の列は、もっとも近い体の列の最下端を基準にする
+        base = bottoms[min(max(X, x_min), x_max)]
+        for dy in range(1, depth + 1):
+            Y = base + dy
+            if Y >= SIZE or (X, Y) in body:
+                continue
+            if ((X + 0.5 - cx) / half) ** 2 + ((dy - 0.5) / depth) ** 2 <= 1:
+                out[(X, Y)] = SHADOW
+    return out
