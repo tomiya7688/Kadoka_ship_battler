@@ -34,7 +34,7 @@
 34	stacked	flower	#b73ae4	belly	star	smile
 35	eared	tail	#f24944	stripes	star	none
 36	tall	none	#f4cc6d	belly	tear	open
-37	ghost	bag	#070e06	none	wink	cat
+37	ghost	hat	#070e06	none	wink	cat
 38	eared	flower	#188fbe	ring	big	open
 39	eared	leaf	#bd0423	spots	angry	open
 40	tailed	wings	#ed5200	none	big	smile
@@ -51,7 +51,7 @@
 51	eared	crown	#a9cfa5	ring	angry	cat
 52	finned	flower	#fcfcfb	none	tear	smile
 53	shell	horns	#0f5390	belly	star	smile
-54	finned	halo	#c27105	spots	wink	tongue
+54	finned	ears	#c27105	spots	wink	tongue
 55	eared	hat	#9f3e8f	none	star	smile
 56	tailed	crown	#201432	belly	angry	cat
 57	legged	antenna	#e16fd1	none	sleepy	none
@@ -66,7 +66,7 @@
 66	crab	hat	#ff7e33	stripes	wink	cat
 67	legged	bag	#0fb962	stripes	angry	open
 68	winged	tail	#407797	none	big	smile
-69	finned	hat	#cb4c60	belly	tear	none
+69	finned	wings	#cb4c60	belly	tear	none
 70	holed	horns	#622e19	stripes	dot	smile
 71	winged	shell	#7c7e94	ring	sleepy	none
 72	legged	shell	#8a96f1	spots	tear	sleepy
@@ -89,10 +89,10 @@
 89	shell	flower	#9166c9	none	dot	none
 90	tailed	leaf	#44bb40	spots	star	tongue
 91	legged	hat	#43382e	none	dot	smile
-92	shell	crown	#ad4e2c	belly	big	open
+92	shell	ears	#ad4e2c	belly	big	open
 93	blob	bag	#1550cd	twotone	wink	smile
 94	stacked	wings	#efc51b	stripes	tear	none
-95	blob	crown	#111495	none	tear	none
+95	blob	horns	#111495	none	tear	none
 96	stacked	tail	#0e7e43	spots	big	cat
 97	shell	leaf	#51209c	stripes	big	open
 98	crab	flower	#377ff2	belly	tear	smile

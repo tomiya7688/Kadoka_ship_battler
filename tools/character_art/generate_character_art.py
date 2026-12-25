@@ -35,7 +35,7 @@ def build_canvas(row):
     top = min(y for _, y in body)
     canvas = shadow_pixels(body)
     canvas.update(draw_base(body, color, pattern))
-    canvas.update(accessory_pixels(acc, top, color))
+    canvas.update(accessory_pixels(acc, top, color, shape=shape))
     canvas.update(eye_pixels(eyes, color))
     canvas.update(mouth_pixels(mouth))
     return {p: c for p, c in canvas.items() if 0 <= p[0] < SIZE and 0 <= p[1] < SIZE}

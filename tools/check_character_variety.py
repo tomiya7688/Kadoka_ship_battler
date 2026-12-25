@@ -5,6 +5,7 @@
 入力: Docs/character_art_spec.tsv（7列）、Docs/character_roster.tsv（4列）
 違反があれば一覧を表示して終了コード 1 を返す。
 """
+import collections
 import colorsys
 import itertools
 import math
@@ -27,6 +28,9 @@ MAX_BLACK = 3
 MIN_SHAPES = 12
 MIN_EYES = 6
 MIN_MOUTHS = 4
+MAX_SAME_SHAPE = 11
+MAX_SAME_ACCESSORY = 10
+MAX_EARS = 8
 ECO_PREFIX_LEN = 6
 
 # spec の列番号（0始まり）
@@ -192,6 +196,21 @@ def check_variety(rows):
     return problems
 
 
+# {"責務": "同じ形・同じ付属品・耳の件数が上限を超えていないかを検査する", "引数": "rows: spec の有効な行のリスト", "戻り値": "違反の説明のリスト（無ければ空）"}
+def check_caps(rows):
+    problems = []
+    shape_count = collections.Counter(fields[SHAPE] for fields in rows)
+    for shape, count in shape_count.items():
+        if count > MAX_SAME_SHAPE:
+            problems.append(f"[上限] 形 {shape} が {count} 体（上限 {MAX_SAME_SHAPE}）")
+    acc_count = collections.Counter(fields[ACCESSORY] for fields in rows if fields[ACCESSORY] != "none")
+    for acc, count in acc_count.items():
+        limit = MAX_EARS if acc == "ears" else MAX_SAME_ACCESSORY
+        if count > limit:
+            problems.append(f"[上限] 付属品 {acc} が {count} 体（上限 {limit}）")
+    return problems
+
+
 # {"責務": "roster の名前の重複と、生態の先頭6字の重複を検査する", "引数": "rows: roster の有効な行のリスト", "戻り値": "違反メッセージのリスト"}
 def check_roster(rows):
     names = {}
@@ -233,6 +252,7 @@ def main():
         + check_color_distance(pairs)
         + check_tones(parsed)
         + check_variety(spec_ok)
+        + check_caps(spec_ok)
         + check_roster(roster_ok)
     )
     dist_text = "n/a" if not pairs else f"{pairs[0][0]:.1f}"
