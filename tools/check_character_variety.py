@@ -196,6 +196,18 @@ def check_variety(rows):
     return problems
 
 
+# {"責務": "同じ柄・同じ目・同じ口の組が無いかを検査する", "引数": "rows: spec の有効な行のリスト", "戻り値": "違反の説明のリスト（無ければ空）"}
+def check_face_pattern(rows):
+    groups = {}
+    for fields in rows:
+        groups.setdefault((fields[PATTERN], fields[EYES], fields[MOUTH]), []).append(fields[NO])
+    return [
+        f"[柄×目×口] ({pattern}, {eyes}, {mouth}) が重複: No {', '.join(nos)}"
+        for (pattern, eyes, mouth), nos in groups.items()
+        if len(nos) > 1
+    ]
+
+
 # {"責務": "同じ形・同じ付属品・耳の件数が上限を超えていないかを検査する", "引数": "rows: spec の有効な行のリスト", "戻り値": "違反の説明のリスト（無ければ空）"}
 def check_caps(rows):
     problems = []
@@ -253,6 +265,7 @@ def main():
         + check_tones(parsed)
         + check_variety(spec_ok)
         + check_caps(spec_ok)
+        + check_face_pattern(spec_ok)
         + check_roster(roster_ok)
     )
     dist_text = "n/a" if not pairs else f"{pairs[0][0]:.1f}"

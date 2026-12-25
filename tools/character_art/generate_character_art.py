@@ -33,7 +33,7 @@ def build_canvas(row):
     if not body:
         return {}
     top = min(y for _, y in body)
-    canvas = shadow_pixels(body)
+    canvas = shadow_pixels(body, shape=shape)
     canvas.update(draw_base(body, color, pattern))
     canvas.update(accessory_pixels(acc, top, color, shape=shape))
     canvas.update(eye_pixels(eyes, color))
