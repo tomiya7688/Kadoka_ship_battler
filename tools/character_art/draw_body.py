@@ -83,12 +83,21 @@ def body_form(body):
     return "blob"
 
 
-def shadow_geometry(body):
-    """体の外形と形の種類から影の中心・横半径・厚みを決める。引数: body=体の集合。戻り値: (cx, half, depth)。"""
+def shape_form(shape):
+    """体の形の名前（shape 列）から影の形の種類を決める。引数: shape=形の名前（blob・tall・wide など）。戻り値: "tall"・"wide"・"blob" のいずれか。"""
+    if shape == "tall":
+        return "tall"
+    if shape == "wide":
+        return "wide"
+    return "blob"  # blob・eared・ghost など、それ以外は従来の丸い体の寸法
+
+
+def shadow_geometry(body, shape=None):
+    """体の外形と形の種類から影の中心・横半径・厚みを決める。引数: body=体の集合, shape=形の名前（None なら体の縦横比で判定）。戻り値: (cx, half, depth)。"""
     xs = [p[0] for p in body]
     width = max(xs) - min(xs) + 1
     cx = (max(xs) + min(xs) + 1) / 2  # 体の横幅の中心（ピクセル境界の座標）
-    form = body_form(body)
+    form = body_form(body) if shape is None else shape_form(shape)
     if form == "tall":
         half, depth = width / 2 + 1, 2  # 細長い体は影も狭くする
     elif form == "wide":
@@ -106,9 +115,9 @@ def column_bottoms(body):
     return out
 
 
-def shadow_pixels(body):
-    """体の下端の形に沿った楕円の影を作る。引数: body=体の集合。戻り値: {(X,Y): RGBA}。"""
-    cx, half, depth = shadow_geometry(body)
+def shadow_pixels(body, shape=None):
+    """体の下端の形に沿った楕円の影を作る。引数: body=体の集合, shape=形の名前（None なら体の縦横比で判定）。戻り値: {(X,Y): RGBA}。"""
+    cx, half, depth = shadow_geometry(body, shape=shape)
     bottoms = column_bottoms(body)
     x_min, x_max = min(bottoms), max(bottoms)
     out = {}
