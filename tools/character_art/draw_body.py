@@ -70,13 +70,31 @@ def draw_base(body, color, pattern):
     return canvas
 
 
+def body_form(body):
+    """体の縦横比から形の種類を決める（細長い・横に広い・それ以外）。引数: body=体の集合。戻り値: "tall"・"wide"・"blob" のいずれか。"""
+    xs = [p[0] for p in body]
+    ys = [p[1] for p in body]
+    width = max(xs) - min(xs) + 1
+    height = max(ys) - min(ys) + 1
+    if height >= width * 1.25:  # 縦に細長い体（tall・eared など）
+        return "tall"
+    if width >= height * 1.5:   # 横に広い体（wide・winged・dome など）
+        return "wide"
+    return "blob"
+
+
 def shadow_geometry(body):
-    """体の外形から影の中心・横半径・厚みを決める。引数: body=体の集合。戻り値: (cx, half, depth)。"""
+    """体の外形と形の種類から影の中心・横半径・厚みを決める。引数: body=体の集合。戻り値: (cx, half, depth)。"""
     xs = [p[0] for p in body]
     width = max(xs) - min(xs) + 1
     cx = (max(xs) + min(xs) + 1) / 2  # 体の横幅の中心（ピクセル境界の座標）
-    half = width / 2 + 2              # 体より少し広い楕円にする
-    depth = 3 if width >= 36 else 2   # 横に広い体ほど影を厚くする
+    form = body_form(body)
+    if form == "tall":
+        half, depth = width / 2 + 1, 2  # 細長い体は影も狭くする
+    elif form == "wide":
+        half, depth = width / 2 + 4, 2  # 横に広い体は影を広く、厚みは薄くする
+    else:
+        half, depth = width / 2 + 2, (3 if width >= 36 else 2)  # 丸い体は今どおり
     return cx, half, depth
 
 
