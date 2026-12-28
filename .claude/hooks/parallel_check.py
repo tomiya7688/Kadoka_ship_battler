@@ -1,13 +1,14 @@
 """「次」の指示に対して、並列作業の候補を検討したかを確認する Stop フック。
 
 Stop で呼ばれ、直前のユーザーの「次」以降の応答を transcript_path から読む。
-Agent を1件以上起動していれば通す。起動していない場合は、
-「並列にしない理由」を最終応答に一行書いてあるかを確認し、無ければ一度だけ差し戻す。
+Agent を目安の8件以上起動していれば通す。8件未満の場合は、
+「並列数を減らした理由」を最終応答に一行書いてあるかを確認し、無ければ一度だけ差し戻す。
 stop_hook_active が真なら二重に差し戻さない（無限ループ防止）。
 """
 import json
 import sys
 
+PARALLEL_TARGET = 8  # 並列作業の目安（CLAUDE.md「並列作業の目安」と同じ値）
 REASON_WORDS = ("並列数を減らした理由", "並列にしない理由", "並列を減らした理由")
 
 
@@ -65,11 +66,11 @@ def main():
     if result is None:
         return
     agents, text = result
-    if agents > 0 or any(w in text for w in REASON_WORDS):
+    if agents >= PARALLEL_TARGET or any(w in text for w in REASON_WORDS):
         return
     print(
-        "「次」の指示です。並列作業の候補（触るファイルが重ならない作業、最大4件）を確認し、"
-        "Agent を起動するか、並列にしない理由を一行（「並列数を減らした理由: ...」）書いてから終えてください。",
+        "「次」の指示です。並列作業の候補（触るファイルが重ならない作業、目安8件）を確認し、"
+        "Agent を8件起動するか、8件未満の理由を一行（「並列数を減らした理由: ...」）書いてから終えてください。",
         file=sys.stderr,
     )
     sys.exit(2)
