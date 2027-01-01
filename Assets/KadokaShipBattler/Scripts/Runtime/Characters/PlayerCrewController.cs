@@ -58,7 +58,12 @@ namespace KadokaShipBattler.Characters
             "引数": {},
             "戻り値": ["跳べたらtrue"]
         } */
-        public bool TryJump() => CanAct && Crew.TryJump();
+        public bool TryJump()
+        {
+            if (!CanAct || !Crew.TryJump()) return false;
+            Audio.GameAudio.Play(Audio.SoundKind.Jump);
+            return true;
+        }
         public void Move(Vector2 input, float deltaTime)
         {
             if (!CanAct || Crew.Definition == null || deltaTime <= 0f || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime)) return;

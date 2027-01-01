@@ -30,7 +30,7 @@ namespace KadokaShipBattler.Roster
         public BattleCrewDefinition BuildCrew()
         {
             if (!Selection.CanConfirm) throw new InvalidOperationException("Select five monsters first.");
-            var enemy = EnemyTeamPicker.Pick(Roster, seed, new System.Collections.Generic.HashSet<string>(Selection.Ids));
+            var enemy = EnemyTeamPicker.Pick(Roster, ++seed, new System.Collections.Generic.HashSet<string>(Selection.Ids));
             return RosterCrewBuilder.Build(Roster, Selection.Ids, enemy);
         }
 
