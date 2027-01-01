@@ -207,5 +207,21 @@ namespace KadokaShipBattler.Tests
             Assert.That(inventory.CarryCapacity, Is.EqualTo(5));
             Assert.That(inventory.MaxCarryCount, Is.EqualTo(2));
         }
+
+        /* { "責務": "戦闘不能の船員が弾を拾う・装填できないことを確かめます。", "処理": "弾を持たせてから倒し、所持弾の返却と、以後の拾う・装填の拒否を確認します。", "引数": [], "戻り値": [] } */
+        [Test]
+        public void DownedCarrierCannotLoadOrPickUpThroughTheSameEntry()
+        {
+            var member = arena.PlayerCrew[0].GetComponent<CrewMember>();
+            var inventory = member.GetComponent<CrewAmmoInventory>();
+            Assert.That(inventory.TryPickup(Ammo(1)), Is.True);
+            // 戦闘不能で所持弾は山札へ戻り、以後の拾う・装填の要求は同じ入口で拒否されます。
+            member.ApplyDamage(10000f);
+            Assert.That(member.IsAlive, Is.False);
+            Assert.That(inventory.Count, Is.Zero);
+            Assert.That(inventory.TryPickup(Ammo(1)), Is.False);
+            Assert.That(arena.PlayerCannon.TryLoadFrom(inventory), Is.False);
+            Assert.That(arena.PlayerCannon.IsLoaded, Is.False);
+        }
     }
 }

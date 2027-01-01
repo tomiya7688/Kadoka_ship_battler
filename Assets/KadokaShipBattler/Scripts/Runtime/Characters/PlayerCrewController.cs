@@ -29,12 +29,40 @@ namespace KadokaShipBattler.Characters
             if (directControl || !IsAvailable) ai.Suspend();
             else ai.ResumeFromCurrentState();
         }
+        /* {
+            "責務": { "Update": "跳躍の時間を毎フレーム進めます" },
+            "処理": "直接操作中かどうかに関わらず、跳躍の残り時間と再使用の待ちを進めます",
+            "引数": {},
+            "戻り値": []
+        } */
+        private void Update() => Crew.AdvanceJump(Time.deltaTime);
+
+        /* {
+            "責務": { "ApplyInput": "直接操作中の船員へ入力を適用します" },
+            "処理": ["直接操作中で行動できる時だけ進める", "移動する", "拾う・操作する", "攻撃する", "ジャンプする"],
+            "引数": { "input": "この1フレームの入力", "deltaTime": "フレームの秒数" },
+            "戻り値": []
+        } */
         public void ApplyInput(CrewInput input, float deltaTime)
         {
             if (!IsDirectlyControlled || !CanAct) return;
             Move(input.Movement, deltaTime);
             if (input.Interact) TryInteract();
             if (input.Attack) TryAttack();
+            if (input.Jump) TryJump();
+        }
+
+        /* {
+            "責務": { "TryJump": "跳躍を始めます" },
+            "処理": "行動できる時だけ、跳躍の状態へ依頼します",
+            "引数": {},
+            "戻り値": ["跳べたらtrue"]
+        } */
+        public bool TryJump()
+        {
+            if (!CanAct || !Crew.TryJump()) return false;
+            Audio.GameAudio.Play(Audio.SoundKind.Jump);
+            return true;
         }
         public void Move(Vector2 input, float deltaTime)
         {

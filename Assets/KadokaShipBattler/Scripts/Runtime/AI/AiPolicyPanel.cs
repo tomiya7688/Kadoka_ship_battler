@@ -22,6 +22,8 @@ namespace KadokaShipBattler.AI
         /* { 処理: Pキーで方針画面の開閉を切り替えます。 } */
         private void Update()
         {
+            // タイトルや一時停止の間は開閉しません。
+            if (!Flow.GameFlowBoot.BattleInputOpen) return;
             // 表示の切替だけを行い、船員の操作選択を変更しません。
             if (Input.GetKeyDown(KeyCode.P)) IsOpen = !IsOpen;
         }
@@ -51,6 +53,7 @@ namespace KadokaShipBattler.AI
         {
             // 戦闘の初期化完了を待って、画面内に収まる領域を作ります。
             if (director == null || director.Arena == null || director.Arena.PlayerCrew.Count == 0) return;
+            if (!Flow.GameFlowBoot.BattleInputOpen) return;
             if (GUI.Button(new Rect(Mathf.Max(10, Screen.width - 160), 10, 150, 30), "AI policies [P]")) IsOpen = !IsOpen;
             if (!IsOpen) return;
             var width = Mathf.Min(470, Screen.width - 20);

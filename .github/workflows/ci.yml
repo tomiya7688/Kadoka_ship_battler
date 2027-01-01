@@ -41,3 +41,7 @@ jobs:
           python3 tools/check_devtools_separation.py
       - name: Check character variety
         run: python3 -I tools/check_character_variety.py
+      - name: Check monster roster
+        run: python3 -I tools/build_monster_roster.py --check
+      - name: Check monster sprites
+        run: python3 -I tools/sync_monster_sprites.py --check

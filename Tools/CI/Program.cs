@@ -485,6 +485,7 @@ bool Throws(Action action)
 }
 
 CrewJumpChecks.Run(Check);
+CrewJumpChecks.RunData(Check, ReadCrew());
 DevToolsChecks.Run(Check);
 Console.WriteLine($"{checks} gameplay checks passed.");
 sealed record TestAmmo(float Damage, float Weight = 1) : IAmmo;

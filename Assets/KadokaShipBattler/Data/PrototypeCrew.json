@@ -2,6 +2,7 @@
   "characters": [
     {
       "id": "leader", "displayName": "Leader",
+      "jumpAirSeconds": 0.4, "jumpInvulnerableSeconds": 0.3, "jumpCooldownSeconds": 1.0,
       "maxHp": 100, "moveSpeed": 4,
       "carryCapacity": 5, "maxCarryCount": 2,
       "attackMode": 1, "attackDamage": 25, "attackRange": 0.9,
@@ -17,6 +18,7 @@
           "weights": [ { "action": 3, "weight": 4 }, { "action": 5, "weight": 0.5 } ]
         }
       ],
+      "jumpAirSeconds": 0.3, "jumpInvulnerableSeconds": 0.2, "jumpCooldownSeconds": 1.2,
       "maxHp": 70, "moveSpeed": 2.8,
       "carryCapacity": 3, "maxCarryCount": 1,
       "attackMode": 2, "attackDamage": 40, "attackRange": 2.5,
@@ -25,6 +27,7 @@
     },
     {
       "id": "carrier", "displayName": "Carrier",
+      "jumpAirSeconds": 0.5, "jumpInvulnerableSeconds": 0.4, "jumpCooldownSeconds": 0.8,
       "maxHp": 90, "moveSpeed": 3.5,
       "carryCapacity": 9, "maxCarryCount": 3,
       "attackMode": 0, "attackDamage": 0, "attackRange": 0,
@@ -33,6 +36,7 @@
     },
     {
       "id": "scout", "displayName": "Scout",
+      "jumpAirSeconds": 0.6, "jumpInvulnerableSeconds": 0.5, "jumpCooldownSeconds": 1.5,
       "maxHp": 60, "moveSpeed": 5,
       "carryCapacity": 3, "maxCarryCount": 1,
       "attackMode": 1, "attackDamage": 15, "attackRange": 0.9,
@@ -41,6 +45,7 @@
     },
     {
       "id": "defender", "displayName": "Defender",
+      "jumpAirSeconds": 0.2, "jumpInvulnerableSeconds": 0.1, "jumpCooldownSeconds": 2.0,
       "maxHp": 180, "moveSpeed": 2,
       "carryCapacity": 0, "maxCarryCount": 0,
       "attackMode": 1, "attackDamage": 50, "attackRange": 0.9,
