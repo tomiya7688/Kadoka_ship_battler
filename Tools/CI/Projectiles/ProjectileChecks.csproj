@@ -12,6 +12,7 @@
     <Compile Include="ProjectileShellChecks.cs" />
     <Compile Include="ProjectileLifecycleChecks.cs" />
     <Compile Include="ProjectileLifecycleEffectChecks.cs" />
+    <Compile Include="ProjectileExtensionChecks.cs" />
     <Compile Include="../../../Assets/KadokaShipBattler/Scripts/Runtime/Characters/CharacterProjectileModel.cs" />
     <Compile Include="../../../Assets/KadokaShipBattler/Scripts/Runtime/Ammo/ProjectileTrajectory.cs" />
     <Compile Include="../../../Assets/KadokaShipBattler/Scripts/Runtime/Ammo/AmmoShotModel.cs" />
@@ -29,5 +30,8 @@
     <Compile Include="../../../Assets/KadokaShipBattler/Scripts/Runtime/Ammo/ProjectileLifecycleChain.cs" />
     <Compile Include="../../../Assets/KadokaShipBattler/Scripts/Runtime/Ammo/SummonOnLandProjectileEffect.cs" />
     <Compile Include="../../../Assets/KadokaShipBattler/Scripts/Runtime/Ammo/ExpireAfterSecondsProjectileEffect.cs" />
+    <Compile Include="../../../Assets/KadokaShipBattler/Scripts/Runtime/Ammo/AreaClearProjectileEffect.cs" />
+    <Compile Include="../../../Assets/KadokaShipBattler/Scripts/Runtime/Ammo/SummonOnHitProjectileEffect.cs" />
+    <Compile Include="../../../Assets/KadokaShipBattler/Scripts/Runtime/Ammo/ProjectileHitHooks.cs" />
   </ItemGroup>
 </Project>

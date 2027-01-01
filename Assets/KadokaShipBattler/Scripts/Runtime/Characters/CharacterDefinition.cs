@@ -25,6 +25,11 @@ namespace KadokaShipBattler.Characters
         [SerializeField] private bool canPhase;
         // 戦闘不能から自船へ復帰するまでの秒数。データから変更できます。
         [Min(0f)][SerializeField] private float respawnSeconds = 10f;
+        // 跳躍の数値。跳んでいる秒数、その中で攻撃を避けられる秒数、着地後に次へ跳ぶまでの秒数です。
+        [Header("Jump")]
+        [Min(0.01f)][SerializeField] private float jumpAirSeconds = 0.4f;
+        [Min(0f)][SerializeField] private float jumpInvulnerableSeconds = 0.3f;
+        [Min(0f)][SerializeField] private float jumpCooldownSeconds = 1f;
         // 選べる標準の個人方針。空なら能力条件だけで決まります。自由行動は常に選べます。
         [SerializeField] private AiPolicyId[] allowedPolicyIds = new AiPolicyId[0];
         // このキャラだけが選べる固有方針。
@@ -49,6 +54,9 @@ namespace KadokaShipBattler.Characters
         public bool CanFly => canFly;
         public bool CanPhase => canPhase;
         public float RespawnSeconds => respawnSeconds;
+        public float JumpAirSeconds => jumpAirSeconds;
+        public float JumpInvulnerableSeconds => jumpInvulnerableSeconds;
+        public float JumpCooldownSeconds => jumpCooldownSeconds;
         public System.Collections.Generic.IReadOnlyList<AiPolicyId> AllowedPolicyIds => allowedPolicyIds ?? new AiPolicyId[0];
         public System.Collections.Generic.IReadOnlyList<CharacterCustomPolicy> CustomPolicies => customPolicies ?? new CharacterCustomPolicy[0];
 
@@ -75,7 +83,7 @@ namespace KadokaShipBattler.Characters
             attackDamage = Mathf.Max(1f, combatSkill * 5f);
         }
 
-        /* { "責務": "戦闘データからキャラ定義を設定します。", "処理": "能力値、復帰時間、許可する標準方針、固有方針を反映します。", "引数": ["stats: 戦闘データの1キャラ分"], "戻り値": [], "エラー": ["不正なデータ、未知または個人用でない方針名はArgumentException"] } */
+        /* { "責務": "戦闘データからキャラ定義を設定します。", "処理": "能力値、復帰時間、跳躍の値、許可する標準方針、固有方針を反映します。", "引数": ["stats: 戦闘データの1キャラ分"], "戻り値": [], "エラー": ["不正なデータ、未知または個人用でない方針名はArgumentException"] } */
         public void Initialize(CharacterStats stats)
         {
             if (stats == null) throw new System.ArgumentNullException(nameof(stats));
@@ -91,6 +99,9 @@ namespace KadokaShipBattler.Characters
             canFly = stats.canFly;
             canPhase = stats.canPhase;
             respawnSeconds = stats.respawnSeconds;
+            jumpAirSeconds = stats.jumpAirSeconds;
+            jumpInvulnerableSeconds = stats.jumpInvulnerableSeconds;
+            jumpCooldownSeconds = stats.jumpCooldownSeconds;
             DestroyOwnedProviders();
             SetPolicyData(ParsePolicies(stats), BuildPolicyData(stats));
         }

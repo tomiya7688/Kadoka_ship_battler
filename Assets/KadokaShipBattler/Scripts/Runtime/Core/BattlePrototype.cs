@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 namespace KadokaShipBattler.Core
 {
     // Playable fixture; the enemy team is driven by EnemyTacticalDirector from its own observations.
-    public sealed class BattlePrototype : MonoBehaviour
+    public sealed partial class BattlePrototype : MonoBehaviour
     {
         [SerializeField] private TextAsset crewSetup;
         [SerializeField] private TextAsset ammoSetup;
@@ -51,7 +51,8 @@ namespace KadokaShipBattler.Core
         private void Awake()
         {
             if (crewSetup == null) throw new System.InvalidOperationException("Assign the crew definition JSON to BattlePrototype.");
-            CrewSetup = JsonUtility.FromJson<BattleCrewDefinition>(crewSetup.text);
+            // 編成画面で選んだ編成があれば、試作の定義より優先します。
+            CrewSetup = Roster.RosterStage.SelectedCrew ?? JsonUtility.FromJson<BattleCrewDefinition>(crewSetup.text);
             if (CrewSetup == null) throw new System.InvalidOperationException("Invalid crew definition JSON.");
             CrewSetup.Validate();
             if (ammoSetup == null) throw new System.InvalidOperationException("Assign the ammo deck JSON to BattlePrototype.");
@@ -87,6 +88,8 @@ namespace KadokaShipBattler.Core
             var cameraObject = new GameObject("Battle Camera");
             cameraObject.transform.SetParent(transform);
             GameCamera = cameraObject.AddComponent<Camera>();
+            // 効果音が聞こえるように、受け手を戦闘カメラに置きます。
+            cameraObject.AddComponent<AudioListener>();
             GameCamera.orthographic = true;
             GameCamera.orthographicSize = 4.8f;
             GameCamera.backgroundColor = new Color(0.025f, 0.05f, 0.11f);
@@ -134,6 +137,7 @@ namespace KadokaShipBattler.Core
             var seed = System.Environment.TickCount;
             PlayerAmmo = CreateAmmoSpawner(TeamSide.Player, AmmoSetup.player, ammoDefinitions, seed);
             EnemyAmmo = CreateAmmoSpawner(TeamSide.Enemy, AmmoSetup.enemy, ammoDefinitions, seed ^ 0x57d32);
+            gameObject.AddComponent<Audio.GameAudio>().Initialize(this);
             Debug.Log("BattlePrototype ready: five player crew and five enemy crew; 25-slot ammo decks initialized from JSON; vision sensors active; room navigation active; utility evaluation active.");
         }
 
@@ -206,7 +210,7 @@ namespace KadokaShipBattler.Core
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.R)) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            if (Flow.GameFlowBoot.BattleInputOpen && Input.GetKeyDown(KeyCode.R)) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             TickEnemy(Time.deltaTime);
             // コアが破壊されたら、以後は誰も復帰しません。
             if (IsFinished && !respawnClosed)
@@ -246,6 +250,8 @@ namespace KadokaShipBattler.Core
         private CrewMember CreateCrew(TeamSide side, Vector2 position, Color color, CharacterDefinition definition)
         {
             var crew = Visual(side + " " + definition.DisplayName, position, Vector2.one * 0.45f, color, 3).AddComponent<CrewMember>();
+            // 絵の差し替えは、基準色を覚えるInitializeより前に行います。
+            ApplyAppearance(crew.gameObject, side, definition.CharacterId);
             crew.Initialize(definition, side);
             crew.gameObject.AddComponent<CrewAmmoInventory>();
             crew.gameObject.AddComponent<PlayerCrewController>().Arena = this;
@@ -264,22 +270,6 @@ namespace KadokaShipBattler.Core
             renderer.color = color;
             renderer.sortingOrder = order;
             return item;
-        }
-        private void OnGUI()
-        {
-            GUI.Box(new Rect(10, 10, 760, 165), "Kadoka Ship Battler - Battle Prototype");
-            GUI.Label(new Rect(25, 35, 730, 25), "WASD / Arrows: move   E: pickup / load / fire   Space: attack   Tab: switch crew   R: restart");
-            GUI.Label(new Rect(25, 60, 610, 25), $"Player hull {PlayerShip.CurrentHull:0} / core {PlayerShip.CurrentCore:0}     Enemy hull {EnemyShip.CurrentHull:0} / core {EnemyShip.CurrentCore:0}");
-            if (PlayerController != null)
-            {
-                var inventory = PlayerController.GetComponent<CrewAmmoInventory>();
-                var member = PlayerController.GetComponent<CrewMember>();
-                GUI.Label(new Rect(25, 85, 730, 25), $"Control: {member.Definition.DisplayName} HP {member.CurrentHp:0}/{member.Definition.MaxHp:0}   Carry: {inventory.Count}/{inventory.MaxCarryCount}   Weight: {inventory.CurrentWeight:0.#}/{inventory.CarryCapacity:0.#}   Loaded: {PlayerCannon.IsLoaded}");
-            }
-            GUI.Label(new Rect(25, 110, 730, 25), $"White marker: controlled crew. Yellow ammo: weight 2. Orange ammo: weight 3. Bridge: {(EnemyShip.IsHullBreached ? "OPEN" : "LOCKED")}");
-            GUI.Label(new Rect(25, 135, 730, 25), $"Deck waiting: Player {PlayerAmmo.Deck.WaitingCount}/25   Enemy {EnemyAmmo.Deck.WaitingCount}/25   Ground ammo expires after 60s");
-            GUI.Label(new Rect(10, 185, 800, 30), IsFinished ? (PlayerWon ? "VICTORY - enemy core destroyed" : "DEFEAT - player core destroyed") :
-                "Yellow: ammo   Gray: cannon   Purple: core. Breach the hull, cross the bridge, then attack the core.");
         }
         private void OnDestroy()
         {

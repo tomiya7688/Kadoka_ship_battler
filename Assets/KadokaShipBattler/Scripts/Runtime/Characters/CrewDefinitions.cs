@@ -27,7 +27,7 @@ namespace KadokaShipBattler.Characters
         public ActionWeightStats[] weights;
     }
 
-    /* { "責務": "戦闘データの1キャラ分の能力と方針を保持し、検証します。", "フィールド": ["能力値と移動・攻撃の設定", "respawnSeconds: 戦闘不能から復帰するまでの秒数", "allowedPolicies: 選べる標準の個人方針名。空は制限なし", "customPolicies: 固有方針"] } */
+    /* { "責務": "戦闘データの1キャラ分の能力と方針を保持し、検証します。", "フィールド": ["能力値と移動・攻撃の設定", "respawnSeconds: 戦闘不能から復帰するまでの秒数", "jumpAirSeconds: 跳んでいる秒数（正）", "jumpInvulnerableSeconds: 跳躍の中で攻撃を避けられる秒数（0以上、跳んでいる秒数以下）", "jumpCooldownSeconds: 着地後に次へ跳ぶまでの秒数（0以上）", "allowedPolicies: 選べる標準の個人方針名。空は制限なし", "customPolicies: 固有方針"] } */
     [Serializable]
     public sealed class CharacterStats
     {
@@ -47,10 +47,14 @@ namespace KadokaShipBattler.Characters
         public float combatSkill;
         public float carrySkill;
         public float respawnSeconds = 10f;
+        // 跳躍の既定は標準キャラ（Leader）と同じ値です。データで上書きでき、範囲外は Validate で拒否します。
+        public float jumpAirSeconds = 0.4f;
+        public float jumpInvulnerableSeconds = 0.3f;
+        public float jumpCooldownSeconds = 1f;
         public string[] allowedPolicies;
         public CustomPolicyStats[] customPolicies;
 
-        /* { "責務": "戦闘データの不正を読込時に拒否します。", "処理": "能力値、通常攻撃、能力フラグ、復帰時間、固有方針（行動の重複指定を含む）を調べ、不正はArgumentExceptionにします。", "引数": [], "戻り値": [] } */
+        /* { "責務": "戦闘データの不正を読込時に拒否します。", "処理": "能力値、通常攻撃、能力フラグ、復帰時間、跳躍の値、固有方針（行動の重複指定を含む）を調べ、不正はArgumentExceptionにします。", "引数": [], "戻り値": [] } */
         public void Validate()
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName))
@@ -66,6 +70,10 @@ namespace KadokaShipBattler.Characters
             if ((capabilities & ~allowed) != 0)
                 throw new ArgumentException("Unsupported character capability (repair is not supported): " + id);
             if (!NonNegative(respawnSeconds)) throw new ArgumentException("Invalid respawn time: " + id);
+            // 跳躍は、跳んでいる時間が正で、攻撃を避ける時間がその中に収まる必要があります。
+            if (!Positive(jumpAirSeconds) || !NonNegative(jumpInvulnerableSeconds) || jumpInvulnerableSeconds > jumpAirSeconds ||
+                !NonNegative(jumpCooldownSeconds))
+                throw new ArgumentException("Invalid jump configuration: " + id);
             var keys = new HashSet<string>(StringComparer.Ordinal);
             foreach (var policy in customPolicies ?? Array.Empty<CustomPolicyStats>())
             {

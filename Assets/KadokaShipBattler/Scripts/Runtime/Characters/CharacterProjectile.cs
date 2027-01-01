@@ -25,6 +25,8 @@ namespace KadokaShipBattler.Characters
             ProjectileTrajectoryKind trajectoryKind = ProjectileTrajectoryKind.Direct)
         {
             if (passenger == null || target == null || !passenger.IsAlive) return null;
+            // 撃ち出された後に跳躍の無敵が残ると撃墜できないため、先に取りやめます。
+            passenger.CancelJump();
             // 飛行中は通常の行動を止め、発射位置から動かします。
             var projectile = passenger.GetComponent<CharacterProjectile>() ?? passenger.gameObject.AddComponent<CharacterProjectile>();
             projectile.crew = passenger;

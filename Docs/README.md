@@ -18,10 +18,13 @@
 | プレイヤーの操作（移動・攻撃・投げる・ジャンプ・弾を持つ・操作切替） | [PlayerControlDesign.md](PlayerControlDesign.md) | `Scripts/Runtime/Characters/CrewInput.cs` | — |
 | 仲間モンスターの設計（試作の識別子） | [CharacterDesign.md](CharacterDesign.md) | `Data/PrototypeCrew.json` | — |
 | 仲間モンスター100体の一覧（案） | [CharacterRoster.md](CharacterRoster.md) | `Data/PrototypeCrew.json` | — |
+| 仲間モンスター100体の能力値と編成選択 | [MonsterStatsDesign.md](MonsterStatsDesign.md) | `Scripts/Runtime/Roster`、`tools/build_monster_roster.py` | `Tools/CI/Roster` |
 | 開発者ツール（キャラクター登録と pixel-cli） | [DevToolsDesign.md](DevToolsDesign.md) | `Scripts/DevTools` | `Tools/CI/DevToolsChecks.cs`、`tools/check_devtools_separation.py` |
 | チーム方針・個人方針・固有方針 | [AiPolicies.md](AiPolicies.md) | `Scripts/Runtime/AI/AiPolicy*.cs` | `Tools/CI/Policies` |
 | 作業予約・観測共有 | [CrewCoordination.md](CrewCoordination.md) | `Scripts/Runtime/AI/TaskReservation*.cs`、`SharedObservationBoard.cs` | `Tools/CI/Coordination` |
 | 敵チームの戦術 | [EnemyTactics.md](EnemyTactics.md) | `Scripts/Runtime/AI/EnemyTactical*.cs` | `Tools/CI/Tactics` |
+| タイトル・一時停止・結果の画面の流れ | [GameFlowDesign.md](GameFlowDesign.md) | `Scripts/Runtime/Flow` | `Tools/CI/Flow` |
+| 効果音 | [AudioDesign.md](AudioDesign.md) | `Scripts/Runtime/Audio` | `Tools/CI/Audio` |
 
 実装パスはすべて `Assets/KadokaShipBattler/` からの相対です。PlayModeテストは `Assets/KadokaShipBattler/Tests/PlayMode` にあります。
 

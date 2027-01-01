@@ -34,3 +34,11 @@
 - 注意: `96cfb9d` には意図しない `ProjectSettings` の18ファイルが混ざりましたが、現在の main には残っていません。
 
 判断: 発射まで3ファイルで足りたため、この方式は縦断スライスの範囲で続けられます。`Cancel` の配線は行わないと決めたので、次の移行対象はありません。移行範囲を広げる前に、PlayMode の全件実行で振る舞いが変わらないことを確認します。
+
+## 戦闘不能時の確認（Issue #33）
+
+- 戦闘不能になった船員の所持弾は、`CrewMember.OnDowned` → `CrewAmmoInventory.ReleaseAll` → `AmmoCarryState.Clear` の順に山札へ戻ります。既存の `AmmoDeckTests.DeathReturnsEveryCarriedRoundAndClearsWeight` が確認しています。
+- 戦闘不能の船員の拾う・装填は、人間もAIも `AmmoActionProcessor.Execute` の `ActorDown` で拒否されます。PlayMode の `AmmoCarryTests.DownedCarrierCannotLoadOrPickUpThroughTheSameEntry` で確認します（今回は Unity を実行していません）。
+- 発射は `CannonController.FireAt` が装填済みの弾だけを扱い、操作する船員の生存は `CrewMember.Can`（生存を含む）で確かめてから呼びます。
+- 未解決（AI 側の担当）: 戦闘不能の船員が持つ `TaskReservationBoard` の予約は、期限（60秒以内）まで残ります。次の評価で `CanReserve` が偽になると解放されますが、解放の契機は `CrewTaskAssignment` 側にあります。
+- 残る注意: `AmmoActionKind.Cancel` は入口に残っていますが、本番コードからは呼びません。途中で弾を捨てる操作として使わないことを、ユーザー方針として守ります。

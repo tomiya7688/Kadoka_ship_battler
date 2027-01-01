@@ -276,4 +276,6 @@ ProjectileRuntime
 
 `ScopedEffects.cs` に `ICarryEffect`（所持中だけ）と `IDeckPassiveEffect`（デッキにある間だけ）を追加しました。両者と飛翔効果は別のインターフェースで、互いに依存しません。有効化・無効化は型に依存しない `ScopedEffectLedger<TEffect>` が所有者ID単位で管理し、通知は1回ずつです。所持用とデッキ用で別の台帳を持つため、同じ効果オブジェクトを両方に使っても一方の解除が他方に影響しません。
 
-未実装: ScriptableObject変換、Unity側の船員命中からの呼び出し（OnHitCrewの通知口は `NotifyHitCrew` として実装済み）。反射・範囲消去・変化・ライフサイクル（OnLaunch・OnTick・OnLanded・OnDestroyed・OnHitCrew）・着弾時の召喚・時間切れは [反射・範囲消去・変化の設計](ProjectileClashEffectDesign.md) を参照してください。
+追加（第3段階）: `AreaClearProjectileEffect`（着地時の範囲消去、保護タグ対応）、`SummonOnHitProjectileEffect`（船員命中時の召喚）を `IProjectileLifecycleEffect` として実装しました。`ProjectileHitHooks.cs` に PostClash・OnHitShip・OnExpire の任意インターフェースを定義しました。盾は高い硬さだけで成立する例として検査済みです。追加分は `ProjectileExtensionChecks.cs` で検査し、`ProjectileChecks` 全体は160件がパスします。
+
+未接続: ScriptableObject変換、AmmoDefinitionの projectileTags・各Effect配列・maxHardness、Unity側の船員命中からの呼び出し（`NotifyHitCrew` は実装済み）、モデルからのPostClash・OnHitShip・OnExpireの呼び出し口（船への命中の通知口はまだありません）。反射・変化・ライフサイクル・時間切れは [反射・範囲消去・変化の設計](ProjectileClashEffectDesign.md) を参照してください。
